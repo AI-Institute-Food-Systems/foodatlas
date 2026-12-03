@@ -189,3 +189,9 @@ jobs:
             exit 1
           fi
           echo "All production smoke tests passed."
+
+          # The filter contract against live data: facets == table totals,
+          # buttons == modal totals, sort follows the buttons, Direction
+          # buckets sum to All. Catches a dependency or data change that
+          # passes every test but breaks behaviour in prod.
+          API_URL="$API_URL" API_KEY="$API_KEY" python3 scripts/prod_smoke.py
