@@ -50,17 +50,25 @@ import {
 import {
   facetOptions,
   facetUniverse,
+  overlayFacetCounts,
   type FacetOption,
 } from "@/components/entities/shared/filters/facetOptions";
 import {
   RowExpandChip,
   RowExpandPanel,
+  Th,
+  type SortDir,
 } from "@/components/entities/shared/EvidenceTable";
 import { useReportRows } from "@/context/reportModeContext";
 import { logAC50InUnit } from "@/components/entities/bioactivity/format";
 import HillCurveSparkline, {
   formatConcentration,
 } from "@/components/entities/bioactivity/HillCurveSparkline";
+import {
+  matchesSourceKind,
+  measurementMatches,
+  type ModalDimension,
+} from "@/components/entities/bioactivity/measurementFilters";
 import { getBioactivityMeasurements } from "@/utils/fetching";
 import { assayExternalUrl } from "@/utils/utils";
 import type {
@@ -109,17 +117,6 @@ const SOURCE_KINDS: { key: string; label: string }[] = [
   { key: "predicted", label: "Predicted" },
 ];
 
-const matchesSourceKind = (
-  source: string | null | undefined,
-  kind: string,
-): boolean => {
-  if (!kind) return true;
-  const s = (source ?? "").toLowerCase();
-  if (kind === "experimental") return s.startsWith("exp");
-  if (kind === "predicted") return s.startsWith("pred") || s.startsWith("comp");
-  return true;
-};
-
 interface Props {
   isOpen: boolean;
   onClose: () => void;
@@ -137,9 +134,11 @@ interface Props {
   selectedId?: string | null;
   relationship?: "r5" | "r6";
   headIsRow?: boolean;
-  // The page's Assay Source filter, so the modal opens on the same subset
-  // the "N assays" button counted.
+  // The page's Assay Source, Evidence and Unit filters, so the modal opens
+  // on the same subset the "N assays" button counted.
   initialSourceKind?: string;
+  initialEvidenceTypes?: string[];
+  initialUnits?: string[];
 }
 
 const formatNumberShort = (n: number): string =>
@@ -158,9 +157,16 @@ const BioactivityMeasurementsModal = ({
   relationship,
   headIsRow,
   initialSourceKind = "",
+  initialEvidenceTypes,
+  initialUnits,
 }: Props) => {
   const [fullRows, setFullRows] = useState<ModalRow[] | null>(null);
   const [isFetching, setIsFetching] = useState(false);
+  // True once this open's full fetch has settled (data or failure). Until
+  // then the modal shows the skeleton, not the capped sample: filtering the
+  // 25-row sample flashed a wrong count before the full set arrived.
+  const [fetchSettled, setFetchSettled] = useState(false);
+  const canFetch = Boolean(anchorId && selectedId && relationship);
   const reporter = useReportRows();
 
   // Lazy-fetch full measurements on open. Resets on close so a subsequent
@@ -169,6 +175,7 @@ const BioactivityMeasurementsModal = ({
     if (!isOpen) {
       setFullRows(null);
       setIsFetching(false);
+      setFetchSettled(false);
       return;
     }
     if (!anchorId || !selectedId || !relationship) return;
@@ -182,6 +189,7 @@ const BioactivityMeasurementsModal = ({
       const data = (payload?.data as BioactivityMeasurementFull[] | undefined) ?? null;
       setFullRows(data && data.length ? data : null);
       setIsFetching(false);
+      setFetchSettled(true);
     })();
     return () => {
       cancelled = true;
@@ -200,6 +208,8 @@ const BioactivityMeasurementsModal = ({
   // labels rows with (NPASS-style: molecular-level / in vitro / in vivo
   // / adme-tox). Empty array = no filter (show all).
   const [evidenceTypeFilter, setEvidenceTypeFilter] = useState<string[]>([]);
+  // Units arrive folded to their canonical form (API unit hotfix).
+  const [unitFilter, setUnitFilter] = useState<string[]>([]);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   // Accordion expansion — at most one row open at a time. Stored by
@@ -209,27 +219,40 @@ const BioactivityMeasurementsModal = ({
   // Every filter dimension back to its open-the-modal default. Shared by
   // the "Clear filters" control and the close/reselect effect below, so
   // the two cannot drift apart as dimensions are added.
-  const resetAllFilters = useCallback((sourceKind = "") => {
-    setSearchTerm("");
-    setOutcomeFilter("all");
-    setSourceFilter(sourceKind);
-    setEvidenceTypeFilter([]);
-    setCurrentPage(1);
-  }, []);
+  const resetAllFilters = useCallback(
+    (start: { source?: string; evidence?: string[]; units?: string[] } = {}) => {
+      setSearchTerm("");
+      setOutcomeFilter("all");
+      setSourceFilter(start.source ?? "");
+      setEvidenceTypeFilter(start.evidence ?? []);
+      setUnitFilter(start.units ?? []);
+      setCurrentPage(1);
+    },
+    []
+  );
 
   const isFiltersDirty =
     searchTerm !== "" ||
     outcomeFilter !== "all" ||
     sourceFilter !== "" ||
-    evidenceTypeFilter.length > 0;
+    evidenceTypeFilter.length > 0 ||
+    unitFilter.length > 0;
 
-  // Reset filters/page/expand when the modal closes or the underlying
-  // selection changes (different chemical/food clicked).
+  // Open on the page's filters; reset when the modal closes or the
+  // selection changes. Keyed on joined strings, since callers pass fresh
+  // arrays on every render.
+  const evidenceKey = (initialEvidenceTypes ?? []).join("+");
+  const unitKey = (initialUnits ?? []).join("+");
   useEffect(() => {
-    resetAllFilters(initialSourceKind);
+    setValueSort(null);
+    resetAllFilters({
+      source: initialSourceKind,
+      evidence: evidenceKey ? evidenceKey.split("+") : [],
+      units: unitKey ? unitKey.split("+") : [],
+    });
     setMobileFiltersOpen(false);
     setExpandedKey(null);
-  }, [isOpen, selectedId, initialSourceKind, resetAllFilters]);
+  }, [isOpen, selectedId, initialSourceKind, evidenceKey, unitKey, resetAllFilters]);
 
   // Faceted counts — each dimension applies every OTHER active filter
   // (excluding its own) so the numbers stay in sync with what the modal
@@ -244,30 +267,19 @@ const BioactivityMeasurementsModal = ({
   // Evidence number sat frozen. Adding a fifth dimension now means one
   // new branch here instead of four edits nobody remembers to make.
   const rowMatches = useCallback(
-    (r: ModalRow, skip: "outcome" | "source" | "evidence" | null): boolean => {
-      if (skip !== "outcome" && outcomeFilter !== "all") {
-        const o = r.outcome?.toLowerCase().trim() ?? "";
-        if (o !== outcomeFilter) return false;
-      }
-      if (
-        skip !== "source" &&
-        sourceFilter &&
-        !matchesSourceKind(r.evidence_source, sourceFilter)
-      ) {
-        return false;
-      }
-      if (skip !== "evidence" && evidenceTypeFilter.length > 0) {
-        const et = (r.evidence_type ?? "").trim();
-        if (!evidenceTypeFilter.includes(et)) return false;
-      }
-      const q = searchTerm.trim().toLowerCase();
-      if (q) {
-        const haystack = `${r.assay ?? ""} ${r.endpoint ?? ""}`.toLowerCase();
-        if (!haystack.includes(q)) return false;
-      }
-      return true;
-    },
-    [outcomeFilter, sourceFilter, evidenceTypeFilter, searchTerm]
+    (r: ModalRow, skip: ModalDimension | null): boolean =>
+      measurementMatches(
+        r,
+        {
+          outcome: outcomeFilter,
+          source: sourceFilter,
+          evidence: evidenceTypeFilter,
+          units: unitFilter,
+          search: searchTerm,
+        },
+        skip
+      ),
+    [outcomeFilter, sourceFilter, evidenceTypeFilter, unitFilter, searchTerm]
   );
 
   const outcomeCounts = useMemo<Record<OutcomeFilter, number>>(() => {
@@ -323,10 +335,64 @@ const BioactivityMeasurementsModal = ({
     );
   }, [rows, rowMatches]);
 
+  const unitOptions = useMemo<FacetOption[]>(() => {
+    const counts = new Map<string, number>();
+    rows.forEach((r) => {
+      if (!rowMatches(r, "unit")) return;
+      const u = r.unit ?? "";
+      if (u) counts.set(u, (counts.get(u) ?? 0) + 1);
+    });
+    // Busiest unit first, by the count shown. The Unit facet skips its own
+    // selection, so picking a unit never reorders this list; only the other
+    // filters do. Ties fall back to the unfiltered total, then the name.
+    const totals = new Map<string, number>();
+    rows.forEach((r) => {
+      const u = r.unit ?? "";
+      if (u) totals.set(u, (totals.get(u) ?? 0) + 1);
+    });
+    return overlayFacetCounts(Array.from(totals.keys()), counts).sort(
+      (a, b) =>
+        b.count - a.count ||
+        (totals.get(b.value) ?? 0) - (totals.get(a.value) ?? 0) ||
+        a.value.localeCompare(b.value)
+    );
+  }, [rows, rowMatches]);
+
   const filtered = useMemo(
     () => rows.filter((r) => rowMatches(r, null)),
     [rows, rowMatches]
   );
+
+  // Values compare only within one unit, so the Value sort is offered
+  // when every filtered row with a value shares the same unit.
+  const [valueSort, setValueSort] = useState<SortDir | null>(null);
+  const singleUnit = useMemo(() => {
+    const units = new Set(
+      filtered.filter((r) => typeof r.value === "number").map((r) => r.unit ?? "")
+    );
+    return units.size === 1;
+  }, [filtered]);
+  const sorted = useMemo(() => {
+    if (!valueSort || !singleUnit) return filtered;
+    const sign = valueSort === "asc" ? 1 : -1;
+    return [...filtered].sort((a, b) => {
+      const av = typeof a.value === "number" ? a.value : null;
+      const bv = typeof b.value === "number" ? b.value : null;
+      if (av === null) return bv === null ? 0 : 1;
+      if (bv === null) return -1;
+      return sign * (av - bv);
+    });
+  }, [filtered, valueSort, singleUnit]);
+  const valueSortControl = singleUnit
+    ? {
+        active: valueSort !== null,
+        dir: valueSort ?? "desc",
+        onClick: () => {
+          setValueSort((d) => (d === "desc" ? "asc" : "desc"));
+          setCurrentPage(1);
+        },
+      }
+    : undefined;
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   // Snap to page 1 when filters shrink the result set below the current page.
@@ -336,8 +402,8 @@ const BioactivityMeasurementsModal = ({
 
   const visible = useMemo(() => {
     const start = (currentPage - 1) * PAGE_SIZE;
-    return filtered.slice(start, start + PAGE_SIZE);
-  }, [filtered, currentPage]);
+    return sorted.slice(start, start + PAGE_SIZE);
+  }, [sorted, currentPage]);
 
   // Defer the table commit by one paint so the modal animation opens
   // snappily even when the row count is large.
@@ -351,7 +417,10 @@ const BioactivityMeasurementsModal = ({
     return () => cancelAnimationFrame(raf);
   }, [isOpen]);
 
-  const showSkeleton = !isContentReady || (isFetching && rows.length === 0);
+  const showSkeleton =
+    !isContentReady ||
+    (canFetch && !fetchSettled) ||
+    (isFetching && rows.length === 0);
 
   // Total uses the full row count if available, falls back to the
   // upstream-supplied expectedCount (which itself is the per-pair
@@ -390,6 +459,16 @@ const BioactivityMeasurementsModal = ({
     setEvidenceTypeFilter([]);
     setCurrentPage(1);
   };
+  const toggleUnit = (unit: string) => {
+    setUnitFilter((prev) =>
+      prev.includes(unit) ? prev.filter((u) => u !== unit) : [...prev, unit]
+    );
+    setCurrentPage(1);
+  };
+  const clearUnits = () => {
+    setUnitFilter([]);
+    setCurrentPage(1);
+  };
   // Rendered in both the outside sidebar and the sub-1440px drawer, so
   // the reset control lives here rather than at either call site — one
   // definition, and neither surface can be the one that lacks it.
@@ -412,6 +491,10 @@ const BioactivityMeasurementsModal = ({
         selectedEvidenceTypes={evidenceTypeFilter}
         onToggleEvidenceType={toggleEvidenceType}
         onClearEvidenceTypes={clearEvidenceTypes}
+        unitOptions={unitOptions}
+        selectedUnits={unitFilter}
+        onToggleUnit={toggleUnit}
+        onClearUnits={clearUnits}
         showSkeleton={showSkeleton}
       />
     </FilterPanelBody>
@@ -430,7 +513,15 @@ const BioactivityMeasurementsModal = ({
         </Card>
       }
       description={
-        <span className="font-mono italic text-xs text-light-400 capitalize">
+        <span
+          className="font-mono italic text-xs text-light-400"
+          data-filtered-count={showSkeleton ? undefined : filtered.length}
+        >
+          {filtered.length !== rows.length && !showSkeleton && (
+            <span className="not-italic font-sans text-base font-medium text-light-100 mr-1">
+              {filtered.length.toLocaleString()} of
+            </span>
+          )}
           {totalKnown.toLocaleString()} measurement
           {totalKnown === 1 ? "" : "s"}
           {contributedCount != null && contributedCount < totalKnown && (
@@ -438,10 +529,8 @@ const BioactivityMeasurementsModal = ({
               · {contributedCount.toLocaleString()} contributed to efficacy
             </span>
           )}
-          {filtered.length !== rows.length && (
-            <span className="ml-2 not-italic normal-case text-light-600">
-              · {filtered.length.toLocaleString()} after filters
-            </span>
+          {filtered.length !== rows.length && !showSkeleton && (
+            <span className="ml-2 not-italic text-accent-400">match the filters</span>
           )}
           {showingFewerThanTotal && (
             <span className="ml-2 not-italic normal-case text-light-600">
@@ -520,6 +609,7 @@ const BioactivityMeasurementsModal = ({
       <div className="flex-1 min-h-0 overflow-y-auto relative">
         <MeasurementsTable
           rows={visible}
+          valueSort={valueSortControl}
           placeholderCount={placeholderCount}
           skeleton={showSkeleton}
           expandedKey={expandedKey}
@@ -587,7 +677,7 @@ const SearchInput = ({
     />
 );
 
-// Non-search filters — Outcome + Evidence + Assay Source. Renders
+// Non-search filters — Outcome + Evidence + Unit + Assay Source. Renders
 // every option (including zero-count ones) so the filter chrome stays
 // stable; each row's count reflects the FULL row set. Rendered inside
 // the sidebar (min-[1440px]) and inside the drawer (sub-1440px).
@@ -602,6 +692,10 @@ const FiltersOnlyPanel = ({
   selectedEvidenceTypes,
   onToggleEvidenceType,
   onClearEvidenceTypes,
+  unitOptions,
+  selectedUnits,
+  onToggleUnit,
+  onClearUnits,
   showSkeleton,
 }: {
   outcomeFilter: OutcomeFilter;
@@ -614,6 +708,10 @@ const FiltersOnlyPanel = ({
   selectedEvidenceTypes: string[];
   onToggleEvidenceType: (etype: string) => void;
   onClearEvidenceTypes: () => void;
+  unitOptions: FacetOption[];
+  selectedUnits: string[];
+  onToggleUnit: (unit: string) => void;
+  onClearUnits: () => void;
   showSkeleton: boolean;
 }) => (
   <div className="flex flex-col gap-5">
@@ -654,6 +752,26 @@ const FiltersOnlyPanel = ({
         </FilterOptionList>
       </FilterGroup>
     )}
+    {unitOptions.length > 0 && (
+      <FilterGroup
+        label="Unit"
+        onClear={selectedUnits.length > 0 ? onClearUnits : undefined}
+      >
+        <FilterOptionList>
+          {unitOptions.map(({ value, count }) => (
+            <FilterOption
+              key={value}
+              label={value}
+              count={count}
+              selected={selectedUnits.includes(value)}
+              disabled={showSkeleton}
+              capitalize={false}
+              onClick={() => onToggleUnit(value)}
+            />
+          ))}
+        </FilterOptionList>
+      </FilterGroup>
+    )}
     <FilterGroup label="Assay Source">
       <FilterOptionList mode="radio" ariaLabel="Assay Source">
         {/* Counts derived client-side from the modal's row set via
@@ -682,8 +800,11 @@ const MeasurementsTable = ({
   expandedKey,
   onToggleExpand,
   getRowReportProps,
+  valueSort,
 }: {
   rows: ModalRow[];
+  // Present when the rows share one unit, so values are comparable.
+  valueSort?: { active: boolean; dir: SortDir; onClick: () => void };
   placeholderCount: number;
   skeleton: boolean;
   expandedKey: string | null;
@@ -721,21 +842,24 @@ const MeasurementsTable = ({
       </colgroup>
       <thead className="text-light-400 text-left sticky top-0 z-10 bg-light-950">
         <tr>
-          {["Assay", "Endpoint", "Outcome", "Source", "Evidence", "Value"].map(
-            (h, idx, arr) => (
-              <th
-                key={h}
-                className={twMerge(
-                  "h-9 border-b border-light-700 leading-none py-1.5 px-2 first:pl-0 last:pr-0 bg-light-950",
-                  idx === arr.length - 1 && "text-right",
-                )}
-              >
-                <span className="select-none uppercase text-xs font-medium">
-                  {h}
-                </span>
-              </th>
-            )
-          )}
+          {["Assay", "Endpoint", "Outcome", "Source", "Evidence"].map((h, i) => (
+            <Th
+              key={h}
+              className={twMerge(
+                "h-9 border-b border-light-700 leading-none py-1.5 px-2 bg-light-950",
+                i === 0 && "pl-0"
+              )}
+            >
+              {h}
+            </Th>
+          ))}
+          <Th
+            align="right"
+            sort={valueSort}
+            className="h-9 border-b border-light-700 leading-none py-1.5 pl-2 pr-0 bg-light-950"
+          >
+            Value
+          </Th>
         </tr>
       </thead>
       <tbody className="text-sm font-light">
