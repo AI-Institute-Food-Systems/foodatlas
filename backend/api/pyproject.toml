@@ -41,6 +41,9 @@ dev = [
     "mypy==1.15.0",
     "bandit==1.9.4",
     "httpx>=0.28.1",
+    # starlette.testclient needs httpx2; with plain httpx it warns, and
+    # filterwarnings=error turns that into an import failure.
+    "httpx2",
     "pytest-asyncio>=1.3.0",
     "testcontainers[postgres]>=4.8",
 ]
