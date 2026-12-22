@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Installed as sbatch, srun, salloc, squeue, scancel, scontrol and nvidia-smi in
+# the driver unit tests: the fake Gemma library never needs them, so any call
+# is a bug. Records it and fails.
+echo "FORBIDDEN $(basename "$0") $*" >> "$CALLS"
+echo "stub: $(basename "$0") must not be called in this test" >&2
+exit 97

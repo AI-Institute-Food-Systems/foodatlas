@@ -268,7 +268,7 @@ class IERunner:
         )
 
     def _run_extraction(self) -> None:
-        """Run LLM information extraction and parse outputs."""
+        """Run LLM extraction; run_info.json goes before the .json marking it done."""
         s = self._s
         ex = s.pipeline.extraction
         run_date = self._run_date()
@@ -300,10 +300,10 @@ class IERunner:
             results_dir=str(batch_dir),
             output_path=str(output_tsv),
         )
-        tsv_to_json(str(output_tsv))
 
         run_info = {"model": s.model, "date": run_date}
         (extract_dir / "run_info.json").write_text(
             json.dumps(run_info, indent=2) + "\n"
         )
         log.info("Wrote run_info.json: %s", run_info)
+        tsv_to_json(str(output_tsv))

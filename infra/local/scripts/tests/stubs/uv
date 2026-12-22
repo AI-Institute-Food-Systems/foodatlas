@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Stub `uv` for the driver tests: records the call (with the backend it ran in)
+# in $CALLS and fakes what the backend command would leave on disk.
+#   FAKE_UV_FAIL       fail any call whose arguments contain this text
+#   FAKE_IE_SENTENCES  sentence rows the fake filtering stage writes (default 3)
+#   FAKE_KG_CONTENT    content of the fake KGC parquet files (default "build")
+#   FAKE_REPORT_RC     exit status of the fake release report (default 0)
+#   FAKE_UV_SIGNAL     signal sent to the driver (this stub's parent) by the
+#                      call whose arguments contain FAKE_UV_SIGNAL_AT
+set -euo pipefail
+shopt -s nullglob
+
+where="${PWD#"$FAKE_REPO"/}"
+echo "uv $* @$where" >> "$CALLS"
+if [[ -n "${FAKE_UV_SIGNAL:-}" && "$*" == *"${FAKE_UV_SIGNAL_AT:-}"* ]]; then
+    kill -s "$FAKE_UV_SIGNAL" "$PPID"
+fi
+if [[ -n "${FAKE_UV_FAIL:-}" && "$*" == *"$FAKE_UV_FAIL"* ]]; then
+    echo "stub uv: injected failure" >&2
+    exit 1
+fi
+
+# Mirrors src/pipeline/runner.py: search refuses a finalized folder, resumes
+# from (and promotes) any staging folder, and refuses several of them.
+fake_ie() {
+    local stages="$1" search="outputs/search/$IE_DATE" staging filtering
+    if [[ "$stages" == 1:3 ]]; then
+        if [[ -e "$search" ]]; then echo "FileExistsError: $search" >&2; exit 1; fi
+        staging=(outputs/search/_[0-9][0-9][0-9][0-9]_[0-9][0-9]_[0-9][0-9])
+        if (( ${#staging[@]} > 1 )); then echo "RuntimeError: several staging dirs" >&2; exit 1; fi
+        if (( ${#staging[@]} == 1 )); then mv "${staging[0]}" "$search"; else mkdir -p "$search"; fi
+        echo "query results" > "$search/query_uid_results.tsv"
+    fi
+    [[ -d "$search" ]] || { echo "stub uv: no search folder $search" >&2; exit 1; }
+    filtering="outputs/filtering/$IE_DATE/filtered_sentences"
+    mkdir -p "$filtering"
+    echo "pmcid	sentence" > "$filtering/information_extraction_input.tsv"
+    for ((i = 0; i < ${FAKE_IE_SENTENCES:-3}; i++)); do
+        echo "PMC$i	sentence $i" >> "$filtering/information_extraction_input.tsv"
+    done
+}
+
+fake_kgc() {
+    local table
+    [[ -n "${KGC_IE_RAW_DIR:-}" ]] || { echo "stub uv: KGC_IE_RAW_DIR unset" >&2; exit 1; }
+    mkdir -p outputs/kg
+    for table in entities triplets attestations; do
+        echo "$table ${FAKE_KG_CONTENT:-build}" > "outputs/kg/$table.parquet"
+    done
+    echo '{}' > outputs/kg/newsletter.json
+}
+
+case "$where $*" in
+    "backend/ie run python main.py run --stages "*)
+        fake_ie "${*: -1}" ;;
+    "backend/kgc run python main.py run"|"backend/kgc run python main.py run --stages 1:7")
+        fake_kgc ;;
+    "backend/kgc run python scripts/render_newsletter.py")
+        echo "<html></html>" > outputs/newsletter.html ;;
+    "backend/kgc run python scripts/render_summary.py --version "*)
+        mkdir -p release_notes
+        echo "# Summary ${*: -1}" > "release_notes/SUMMARY-${*: -1}.md" ;;
+    "backend/kgc run python main.py report --fail-if-unchanged")
+        rc="${FAKE_REPORT_RC:-0}"
+        if [[ "$rc" == 0 || "$rc" == 3 ]]; then echo "# Changelog" > outputs/kg/CHANGELOG.md; fi
+        exit "$rc" ;;
+    *)
+        echo "stub uv: unexpected call: $* (in $where)" >&2
+        exit 97 ;;
+esac
