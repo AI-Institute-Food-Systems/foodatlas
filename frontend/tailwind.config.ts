@@ -46,10 +46,13 @@ const config: Config = {
   theme: {
     extend: {
       colors,
+      // The Extended families (styles/fonts-extended.css) cover only non-Latin
+      // characters. They come first because each variable ends in a system
+      // fallback, which would otherwise claim those characters.
       fontFamily: {
-        mono: ["var(--font-mono)"],
-        serif: ["var(--font-serif)"],
-        sans: ["var(--font-sans)"],
+        mono: ['"IBM Plex Mono Extended"', "var(--font-mono)"],
+        serif: ['"Aleo Extended"', "var(--font-serif)"],
+        sans: ['"Roboto Extended"', "var(--font-sans)"],
       },
       backgroundImage: {
         "gradient-radial": "radial-gradient(var(--tw-gradient-stops))",
