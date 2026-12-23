@@ -25,10 +25,20 @@ class NoFreeGPUError(RuntimeError):
 
 def _gpu_free_mib() -> list[int]:
     """Free memory (MiB) per CUDA device, index-aligned."""
-    return [
-        torch.cuda.mem_get_info(i)[0] // (1024 * 1024)
-        for i in range(torch.cuda.device_count())
-    ]
+    return [_device_free_mib(i) for i in range(torch.cuda.device_count())]
+
+
+def _device_free_mib(index: int) -> int:
+    # A GPU too full for CUDA to open a context on fails the probe itself
+    # with "out of memory"; that GPU is simply full, and the other GPUs must
+    # still be considered (a shared node often has one GPU packed solid).
+    try:
+        free_bytes, _ = torch.cuda.mem_get_info(index)
+    except RuntimeError as e:
+        if "out of memory" not in str(e):
+            raise
+        return 0
+    return free_bytes // (1024 * 1024)
 
 
 def _select_device() -> torch.device:
