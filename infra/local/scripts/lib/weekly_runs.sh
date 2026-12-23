@@ -57,8 +57,13 @@ arm_failure_trap() {
 on_exit() {
     local rc=$?
     set +e
-    if [[ "$rc" -ne 0 && "$STATE_ADVANCED" == false && -z "$DRY_RUN" ]]; then
-        record_failure "exit $rc"
+    if [[ "$rc" -ne 0 && -z "$DRY_RUN" ]]; then
+        if [[ "$STATE_ADVANCED" == false ]]; then
+            record_failure "exit $rc"
+        else
+            # Not counted (the run moved the week on), but never silent.
+            log "Run failed (exit $rc) at STATE=$STATE after moving the week on — not counted in FAILURES."
+        fi
     fi
     if [[ -z "$DRY_RUN" ]]; then rm -f "$(attempt_file)"; fi
     exit "$rc"

@@ -81,6 +81,7 @@ test_run_that_advances_then_fails_leaves_zero() {
     assert_state STATE KGC_DONE
     assert_state FAILURES 0
     assert_no_alert
+    assert_log "Run failed (exit 1) at STATE=KGC_DONE after moving the week on"
 }
 
 test_failures_with_leading_zero_count_in_base_ten() {
