@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# End-to-end stub `squeue`: the stub sbatch runs every job to completion before
+# returning, so SLURM never lists anything.
+echo "squeue $*" >> "$CALLS"
+exit 0

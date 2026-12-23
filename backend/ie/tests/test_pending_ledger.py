@@ -51,7 +51,7 @@ def _row(
 
 def _mark_done(extraction: Path, run: str) -> None:
     (extraction / run).mkdir(parents=True, exist_ok=True)
-    (extraction / run / "extraction_predicted.tsv").write_text("pmcid\tresponse\n")
+    (extraction / run / "extraction_predicted.json").write_text("{}")
 
 
 @pytest.fixture

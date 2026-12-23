@@ -7,9 +7,7 @@ from typing import Any
 
 import torch
 import torch.nn.functional as F
-from torch.utils.data import DataLoader
 from torch.utils.data import Dataset as TorchDataset
-from tqdm import tqdm
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 log = logging.getLogger(__name__)
@@ -25,10 +23,20 @@ class NoFreeGPUError(RuntimeError):
 
 def _gpu_free_mib() -> list[int]:
     """Free memory (MiB) per CUDA device, index-aligned."""
-    return [
-        torch.cuda.mem_get_info(i)[0] // (1024 * 1024)
-        for i in range(torch.cuda.device_count())
-    ]
+    return [_device_free_mib(i) for i in range(torch.cuda.device_count())]
+
+
+def _device_free_mib(index: int) -> int:
+    # A GPU too full for CUDA to open a context on fails the probe itself
+    # with "out of memory"; that GPU is simply full, and the other GPUs must
+    # still be considered (a shared node often has one GPU packed solid).
+    try:
+        free_bytes, _ = torch.cuda.mem_get_info(index)
+    except RuntimeError as e:
+        if "out of memory" not in str(e):
+            raise
+        return 0
+    return free_bytes // (1024 * 1024)
 
 
 def _select_device() -> torch.device:
@@ -78,6 +86,9 @@ class BioBERTRunner:
         batch_size: int = 64,
         max_length: int = 512,
     ) -> None:
+        if batch_size < 1:
+            msg = f"batch_size must be at least 1, got {batch_size}"
+            raise ValueError(msg)
         self._batch_size = batch_size
         self._max_length = max_length
         self._device = _select_device()
@@ -111,20 +122,38 @@ class BioBERTRunner:
             padding=True,
             return_tensors="pt",
         )
-        dataset = _SentenceDataset(encodings)
-        loader = DataLoader(dataset, batch_size=self._batch_size)
+        total = int(encodings["input_ids"].shape[0])
 
         probs: list[float] = []
         with torch.no_grad():
-            for raw_batch in tqdm(
-                loader,
-                desc="Batches",
-                unit="batch",
-                leave=False,
-            ):
-                device_batch = {k: v.to(self._device) for k, v in raw_batch.items()}
-                logits = self._model(**device_batch).logits
-                p = F.softmax(logits, dim=-1)[:, 1].cpu().tolist()
-                probs.extend(p)
+            while len(probs) < total:
+                start = len(probs)
+                batch = {
+                    k: v[start : start + self._batch_size] for k, v in encodings.items()
+                }
+                try:
+                    probs.extend(self._positive_probs(batch))
+                except torch.OutOfMemoryError:
+                    failed_size = int(batch["input_ids"].shape[0])
+                    if failed_size == 1:
+                        raise
+                    self._shrink_batch_below(failed_size)
 
         return probs
+
+    def _positive_probs(self, batch: dict[str, torch.Tensor]) -> list[float]:
+        device_batch = {k: v.to(self._device) for k, v in batch.items()}
+        logits = self._model(**device_batch).logits
+        probs: list[float] = F.softmax(logits, dim=-1)[:, 1].cpu().tolist()
+        return probs
+
+    def _shrink_batch_below(self, failed_size: int) -> None:
+        # The GPU is shared: other users' jobs can leave less memory than a full
+        # batch needs. Retry the same rows at half the size that failed instead
+        # of failing the stage; padding is fixed per call, so results don't
+        # depend on it. The smaller size is kept for later calls — the GPU stays
+        # shared, so growing back would only run out of memory again.
+        self._batch_size = failed_size // 2
+        if self._device.type == "cuda":
+            torch.cuda.empty_cache()
+        log.warning("GPU out of memory; retrying with batch size %d", self._batch_size)

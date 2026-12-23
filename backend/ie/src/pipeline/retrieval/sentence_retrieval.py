@@ -16,9 +16,12 @@ from nltk.tokenize.punkt import PunktSentenceTokenizer
 from rapidfuzz import fuzz, process, utils
 from tqdm import tqdm
 
+from ..atomic_write import write_tsv_atomically
+
 log = logging.getLogger(__name__)
 
 DEFAULT_CHUNK_SIZE = 5000
+SENTENCE_COLUMNS = ("pmcid", "section", "matched_query", "sentence")
 
 ALLOWED_SECTIONS = [
     "INTRO",
@@ -132,12 +135,7 @@ def _process_article(
     # the on-demand BioC API serves; trusting it tagged whole weeks of new
     # papers as unattributable and they were discarded downstream.
     translated = _build_translated_queries(queries, foods_trans_dict)
-    result: dict[str, list[Any]] = {
-        "pmcid": [],
-        "section": [],
-        "matched_query": [],
-        "sentence": [],
-    }
+    result: dict[str, list[Any]] = {column: [] for column in SENTENCE_COLUMNS}
 
     for passage in document["passages"]:
         if not _is_valid_passage(passage):
@@ -163,14 +161,7 @@ def _process_article(
 
 
 def _empty_df() -> pd.DataFrame:
-    return pd.DataFrame(
-        {
-            "pmcid": [],
-            "section": [],
-            "matched_query": [],
-            "sentence": [],
-        }
-    )
+    return pd.DataFrame({column: [] for column in SENTENCE_COLUMNS})
 
 
 def _process_preloaded(
@@ -234,15 +225,15 @@ def retrieve_sentences(
     skipped = 0
     with Pool(workers) as p:
         for idx, small_data in enumerate(tqdm(chunks(data), total=total_chunks)):
-            chunk_path = filtered_sentences_filepath.format(i=idx)
-            if Path(chunk_path).is_file():
+            chunk_path = Path(filtered_sentences_filepath.format(i=idx))
+            if chunk_path.is_file():
                 skipped += 1
                 continue
 
             r = list(p.imap_unordered(partial_function, small_data.items()))
 
             chunk_df = pd.concat(r) if r else _empty_df()
-            chunk_df.to_csv(chunk_path, sep="\t", index=False)
+            write_tsv_atomically(chunk_df, chunk_path)
 
     if skipped:
         log.info("Skipped %d existing chunks", skipped)
@@ -258,9 +249,7 @@ def retrieve_sentences(
             ignore_index=True,
         )
     else:
-        merged = pd.DataFrame(
-            columns=["pmcid", "section", "matched_query", "sentence"],
-        )
+        merged = pd.DataFrame(columns=list(SENTENCE_COLUMNS))
     out_path = chunk_dir / "sentence_filtering_input.tsv"
     merged.to_csv(out_path, sep="\t", index=False)
     log.info(

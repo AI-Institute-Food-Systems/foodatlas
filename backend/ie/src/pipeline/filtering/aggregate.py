@@ -9,12 +9,19 @@ from typing import Any
 
 import pandas as pd
 
+from ..atomic_write import write_tsv_atomically
+from ..retrieval.sentence_retrieval import SENTENCE_COLUMNS
+from ..search.pending_ledger import EXTRACTION_DONE_MARKER
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
     datefmt="%Y-%m-%d %H:%M:%S",
 )
 log = logging.getLogger(__name__)
+
+# Retrieval's sentence_filtering_input.tsv columns plus BioBERT's score.
+IE_INPUT_COLUMNS = [*SENTENCE_COLUMNS, "answer"]
 
 
 def strip_pmc(series: Any) -> Any:
@@ -34,31 +41,13 @@ def aggregate_food_chem_sentences(
     reference_dir: str,
     threshold: float,
 ) -> None:
-    """Aggregate filtered sentences and remove already-seen PMCIDs."""
-    input_path = Path(input_dir)
-    tsv_files = sorted(input_path.glob("*.tsv"))
+    """Aggregate filtered sentences and remove already-seen PMCIDs.
 
-    if not tsv_files:
-        log.info("No TSV files found in %s", input_dir)
-        return
-
-    log.info("Found %d TSV files", len(tsv_files))
-
-    all_dataframes: list[pd.DataFrame] = []
-    for file_path in tsv_files:
-        df = pd.read_csv(file_path, sep="\t")
-        all_dataframes.append(df)
-
-    all_sentences = pd.concat(all_dataframes, ignore_index=True)
-    passed = all_sentences[all_sentences["answer"] >= threshold]
-
-    # Skip sentences whose PMCID isn't a real number (e.g. 'unknown' for papers
-    # with no PMC id): they can't be attributed to a paper or deduplicated.
-    pmcid = strip_pmc(passed["pmcid"])
-    skipped = int(pmcid.isna().sum())
-    if skipped:
-        log.warning("Skipping %d sentence(s) with a non-numeric PMCID.", skipped)
-        passed = passed[pmcid.notna()]
+    Always writes *ie_input_path*, atomically and header-only when nothing is
+    left: the driver takes its existence as proof that filtering finished, so
+    it must never be missing for an empty week or truncated by a kill.
+    """
+    passed = load_passed_sentences(Path(input_dir), threshold)
 
     if passed.empty:
         log.info("No rows passed threshold %f", threshold)
@@ -73,33 +62,81 @@ def aggregate_food_chem_sentences(
             aggregated_path,
         )
 
-    reference_pmcids: set[int] = set()
-    ref_path = Path(reference_dir)
-    ref_files = sorted(ref_path.glob("*/extraction_predicted.tsv"))
-    if ref_files:
-        ref_frames = [pd.read_csv(f, sep="\t") for f in ref_files]
-        reference_pmcids = set(
-            strip_pmc(pd.concat(ref_frames, ignore_index=True)["pmcid"]).dropna()
-        )
-        log.info(
-            "Loaded %d reference PMCIDs from %d file(s) in %s",
-            len(reference_pmcids),
-            len(ref_files),
-            reference_dir,
-        )
-    else:
-        log.info("No reference files found in %s", reference_dir)
-
+    reference_pmcids = load_reference_pmcids(Path(reference_dir))
     unseen = passed[~strip_pmc(passed["pmcid"]).isin(reference_pmcids)]
     ie_path = Path(ie_input_path)
     ie_path.parent.mkdir(parents=True, exist_ok=True)
-    unseen.to_csv(ie_input_path, sep="\t", index=False)
+    write_tsv_atomically(unseen, ie_path)
     log.info(
         "Saved %d new sentences (%d PMCIDs not shared with reference) to %s",
         len(unseen),
         unseen["pmcid"].nunique(),
         ie_input_path,
     )
+
+
+def load_passed_sentences(input_dir: Path, threshold: float) -> pd.DataFrame:
+    """BioBERT-scored sentences at or above *threshold* with a numeric PMCID;
+    an empty frame with the IE input columns when *input_dir* has no chunks.
+
+    A missing *input_dir* raises: that is a misconfiguration, whereas an
+    existing one without chunks is a week with nothing to filter.
+    """
+    if not input_dir.is_dir():
+        msg = f"Filtering output directory not found: {input_dir}"
+        raise FileNotFoundError(msg)
+    tsv_files = sorted(input_dir.glob("*.tsv"))
+    if not tsv_files:
+        log.info("No TSV files found in %s", input_dir)
+        return pd.DataFrame(columns=IE_INPUT_COLUMNS)
+
+    log.info("Found %d TSV files", len(tsv_files))
+    all_sentences = pd.concat(
+        [pd.read_csv(f, sep="\t") for f in tsv_files], ignore_index=True
+    )
+    passed = all_sentences[all_sentences["answer"] >= threshold]
+
+    # Skip sentences whose PMCID isn't a real number (e.g. 'unknown' for papers
+    # with no PMC id): they can't be attributed to a paper or deduplicated.
+    pmcid = strip_pmc(passed["pmcid"])
+    skipped = int(pmcid.isna().sum())
+    if skipped:
+        log.warning("Skipping %d sentence(s) with a non-numeric PMCID.", skipped)
+        passed = passed[pmcid.notna()]
+    return passed
+
+
+def load_reference_pmcids(reference_dir: Path) -> set[int]:
+    """PMCIDs from the ``extraction_predicted.tsv`` of every finished run under
+    *reference_dir*.
+
+    A run is finished only once its ``extraction_predicted.json`` exists. A
+    ``.tsv`` alone may be what a Gemma job left behind when it died half-way;
+    excluding those papers from later weeks would lose them for good. A run
+    with only the ``.json`` contributes nothing, as it never did before:
+    excluding its papers would change which historical papers are re-extracted.
+    """
+    ref_files = sorted(
+        tsv
+        for tsv in reference_dir.glob("*/extraction_predicted.tsv")
+        if (tsv.parent / EXTRACTION_DONE_MARKER).is_file()
+    )
+    if not ref_files:
+        log.info("No finished extraction runs in %s", reference_dir)
+        return set()
+
+    ref_frames = [
+        pd.read_csv(f, sep="\t", usecols=["pmcid"], dtype=str) for f in ref_files
+    ]
+    pmcids = pd.concat(ref_frames, ignore_index=True)["pmcid"]
+    reference_pmcids = set(strip_pmc(pmcids).dropna())
+    log.info(
+        "Loaded %d reference PMCIDs from %d finished run(s) in %s",
+        len(reference_pmcids),
+        len(ref_files),
+        reference_dir,
+    )
+    return reference_pmcids
 
 
 if __name__ == "__main__":

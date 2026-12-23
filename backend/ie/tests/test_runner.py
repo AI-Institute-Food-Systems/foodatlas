@@ -178,6 +178,29 @@ class TestIERunner:
         assert info["model"] == "gpt-4"
         assert info["date"] == "2026_04_06"
 
+    @patch("src.pipeline.runner.aggregate_batch_predictions")
+    @patch("src.pipeline.runner.run_extraction")
+    def test_extraction_writes_run_info_before_the_json(
+        self,
+        mock_extract: MagicMock,
+        mock_agg: MagicMock,
+        runner: IERunner,
+        settings: IESettings,
+        tmp_path: Path,
+    ) -> None:
+        """The .json marks the run finished; a kill right after it must not
+        leave a finished run without its model name."""
+        extract_dir = tmp_path / "outputs" / "extraction" / settings.resolved_date
+        run_info_existed: list[bool] = []
+
+        def convert(_tsv: str) -> None:
+            run_info_existed.append((extract_dir / "run_info.json").exists())
+
+        with patch("src.pipeline.runner.tsv_to_json", side_effect=convert):
+            runner._run_extraction()
+
+        assert run_info_existed == [True]
+
 
 class TestCLI:
     def test_stages_command(self) -> None:
