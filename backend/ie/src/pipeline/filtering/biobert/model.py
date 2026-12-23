@@ -86,6 +86,9 @@ class BioBERTRunner:
         batch_size: int = 64,
         max_length: int = 512,
     ) -> None:
+        if batch_size < 1:
+            msg = f"batch_size must be at least 1, got {batch_size}"
+            raise ValueError(msg)
         self._batch_size = batch_size
         self._max_length = max_length
         self._device = _select_device()
@@ -131,9 +134,10 @@ class BioBERTRunner:
                 try:
                     probs.extend(self._positive_probs(batch))
                 except torch.OutOfMemoryError:
-                    if self._batch_size == 1:
+                    failed_size = int(batch["input_ids"].shape[0])
+                    if failed_size == 1:
                         raise
-                    self._halve_batch_size()
+                    self._shrink_batch_below(failed_size)
 
         return probs
 
@@ -143,11 +147,13 @@ class BioBERTRunner:
         probs: list[float] = F.softmax(logits, dim=-1)[:, 1].cpu().tolist()
         return probs
 
-    def _halve_batch_size(self) -> None:
+    def _shrink_batch_below(self, failed_size: int) -> None:
         # The GPU is shared: other users' jobs can leave less memory than a full
-        # batch needs. Retry the same batch at half the size instead of failing
-        # the stage; padding is fixed per call, so results don't depend on it.
-        self._batch_size //= 2
+        # batch needs. Retry the same rows at half the size that failed instead
+        # of failing the stage; padding is fixed per call, so results don't
+        # depend on it. The smaller size is kept for later calls — the GPU stays
+        # shared, so growing back would only run out of memory again.
+        self._batch_size = failed_size // 2
         if self._device.type == "cuda":
             torch.cuda.empty_cache()
         log.warning("GPU out of memory; retrying with batch size %d", self._batch_size)

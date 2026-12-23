@@ -11,6 +11,7 @@ STEP_CALLS=("@backend/ie" "gemma_submit" "gemma_wait" "uv run python main.py run
 test_no_state_file_runs_every_step_to_published() {
     run_driver --build-and-publish --no-prompt
     assert_rc 0
+    assert_no_log "Run failed"
     local version
     version="$(cat "$T/s3/outputs/LATEST")"
     assert_eq "$(cat "$WEEKLY_STATE_FILE")" "$(printf '%s\n' RUN_DATE=2026_12_18 VERSION=v4.18 \

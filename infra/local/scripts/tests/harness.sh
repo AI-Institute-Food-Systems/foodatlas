@@ -182,6 +182,7 @@ assert_no_file() { [[ ! -e "$1" ]] || fail "unexpected $1"; }
 assert_alert() { grep -qF -- "$1" "$T/alerts.log" 2>/dev/null || fail "expected an alert matching '$1'"; }
 assert_no_alert() { [[ ! -s "$T/alerts.log" ]] || fail "unexpected alert: $(cat "$T/alerts.log")"; }
 assert_log() { grep -qF -- "$1" "$T/stderr" || fail "expected log output matching '$1'"; }
+assert_no_log() { ! grep -qF -- "$1" "$T/stderr" || fail "unexpected log output matching '$1'"; }
 
 # Remembers the state file; every write replaces it (atomic mv), so an
 # unchanged inode plus unchanged bytes means it was never written.
