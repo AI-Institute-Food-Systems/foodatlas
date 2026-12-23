@@ -1,0 +1,55 @@
+# Assign new critical and high Dependabot alerts in backend/ie and backend/kgc
+# to their maintainers. GitHub emails people when they are assigned an alert.
+#
+# This repository's workflow logs are public and the alerts are not, so this
+# must never print alert numbers, packages or API error text.
+#
+# GITHUB_TOKEN can only read Dependabot alerts. DEPENDABOT_ALERTS_TOKEN is a
+# fine-grained token for this repository with "Dependabot alerts: read and
+# write". When it expires, this workflow fails until the secret is replaced.
+name: Assign backend security alerts
+
+on:
+  schedule:
+    - cron: "17 14 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  assign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Assign unassigned critical and high alerts
+        env:
+          GH_TOKEN: ${{ secrets.DEPENDABOT_ALERTS_TOKEN }}
+          ALERTS: repos/${{ github.repository }}/dependabot/alerts
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::The DEPENDABOT_ALERTS_TOKEN secret is not set."
+            exit 1
+          fi
+
+          if ! numbers=$(gh api --paginate \
+            "$ALERTS?state=open&severity=critical,high&per_page=100" --jq '
+              .[]
+              | select(.dependency.manifest_path | test("^backend/(ie|kgc)/"))
+              | select(.assignees | length == 0)
+              | .number' 2>/dev/null); then
+            echo "::error::Could not read the alerts. Check that the token is valid and has access."
+            exit 1
+          fi
+
+          failed=0
+          for number in $numbers; do
+            gh api -X PATCH "$ALERTS/$number" \
+              -f 'assignees[]=kcxie' -f 'assignees[]=fangzhouli' \
+              >/dev/null 2>&1 || failed=1
+          done
+
+          if [[ "$failed" == 1 ]]; then
+            echo "::error::Some alerts could not be assigned. Check that the token can write Dependabot alerts."
+            exit 1
+          fi
+          echo "Alert check finished."
