@@ -7,9 +7,7 @@ from typing import Any
 
 import torch
 import torch.nn.functional as F
-from torch.utils.data import DataLoader
 from torch.utils.data import Dataset as TorchDataset
-from tqdm import tqdm
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 log = logging.getLogger(__name__)
@@ -121,20 +119,35 @@ class BioBERTRunner:
             padding=True,
             return_tensors="pt",
         )
-        dataset = _SentenceDataset(encodings)
-        loader = DataLoader(dataset, batch_size=self._batch_size)
+        total = int(encodings["input_ids"].shape[0])
 
         probs: list[float] = []
         with torch.no_grad():
-            for raw_batch in tqdm(
-                loader,
-                desc="Batches",
-                unit="batch",
-                leave=False,
-            ):
-                device_batch = {k: v.to(self._device) for k, v in raw_batch.items()}
-                logits = self._model(**device_batch).logits
-                p = F.softmax(logits, dim=-1)[:, 1].cpu().tolist()
-                probs.extend(p)
+            while len(probs) < total:
+                start = len(probs)
+                batch = {
+                    k: v[start : start + self._batch_size] for k, v in encodings.items()
+                }
+                try:
+                    probs.extend(self._positive_probs(batch))
+                except torch.OutOfMemoryError:
+                    if self._batch_size == 1:
+                        raise
+                    self._halve_batch_size()
 
         return probs
+
+    def _positive_probs(self, batch: dict[str, torch.Tensor]) -> list[float]:
+        device_batch = {k: v.to(self._device) for k, v in batch.items()}
+        logits = self._model(**device_batch).logits
+        probs: list[float] = F.softmax(logits, dim=-1)[:, 1].cpu().tolist()
+        return probs
+
+    def _halve_batch_size(self) -> None:
+        # The GPU is shared: other users' jobs can leave less memory than a full
+        # batch needs. Retry the same batch at half the size instead of failing
+        # the stage; padding is fixed per call, so results don't depend on it.
+        self._batch_size //= 2
+        if self._device.type == "cuda":
+            torch.cuda.empty_cache()
+        log.warning("GPU out of memory; retrying with batch size %d", self._batch_size)
