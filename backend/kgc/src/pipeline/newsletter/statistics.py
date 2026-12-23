@@ -311,12 +311,10 @@ def _canonical(member_ids: set[str], name: dict[str, str]) -> tuple[str, str]:
     "cowpea (raw)"), then the shortest name. Names are literal foodatlas
     common_names — never rewritten.
     """
-
-    def rank(member_id: str) -> tuple[bool, int]:
-        label = name.get(member_id, member_id)
-        return "(" in label, len(label)
-
-    best = min(sorted(member_ids), key=rank)
+    best = min(
+        sorted(member_ids),
+        key=lambda m: ("(" in name.get(m, m), len(name.get(m, m))),
+    )
     return best, name.get(best, best)
 
 

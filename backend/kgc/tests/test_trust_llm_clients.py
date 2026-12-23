@@ -63,9 +63,3 @@ class TestGeminiClient:
         client = GeminiClient(api_key="fake-key-for-test")
         bundle = object()  # not used on the empty path
         assert client.submit_batch(bundle, []) == []  # type: ignore[arg-type]
-
-    def test_client_stays_on_v1beta(self):
-        # google-genai 3 defaults to v1; our batch flow targets v1beta.
-        client = GeminiClient(api_key="fake-key-for-test")
-        options = client._client._api_client._http_options
-        assert options.api_version == "v1beta"

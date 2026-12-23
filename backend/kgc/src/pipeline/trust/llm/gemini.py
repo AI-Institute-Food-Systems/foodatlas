@@ -44,16 +44,12 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-# google-genai uses httpx2 which logs every request at INFO; the SDK itself
+# google-genai uses httpx which logs every request at INFO; the SDK itself
 # also logs an "AFC is enabled with max remote calls: 10" line per call
 # (Automatic Function Calling — irrelevant for us because we pass no tools).
 # Both fire once per request and drown the tqdm progress bar; bump to WARNING.
-logging.getLogger("httpx2").setLevel(logging.WARNING)
+logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("google_genai.models").setLevel(logging.WARNING)
-
-# google-genai 3 changed its default from v1beta to v1. Stay on v1beta, which
-# this client's batch flow was built against, until v1 is checked live.
-_API_VERSION = "v1beta"
 
 _COMPLETED_STATES = frozenset(
     {
@@ -120,10 +116,7 @@ class GeminiClient(TrustLLMClient):
         if not key:
             msg = "GOOGLE_API_KEY env var is required for GeminiClient"
             raise RuntimeError(msg)
-        self._client = genai.Client(
-            api_key=key,
-            http_options=types.HttpOptions(api_version=_API_VERSION),
-        )
+        self._client = genai.Client(api_key=key)
 
     def submit_batch(
         self,
