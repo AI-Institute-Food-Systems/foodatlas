@@ -3,6 +3,9 @@
 # Only turns on GitHub auto-merge; the merge itself waits for the `dev`
 # branch protection: `ci-success` must pass on a branch that is up to date
 # with `dev`. Major bumps stay separate PRs and wait for a person.
+#
+# backend/ie and backend/kgc are left out: CI never runs their real models or
+# LLM calls, so someone who runs the pipeline tests and merges those updates.
 name: Dependabot auto-merge
 
 on: pull_request_target
@@ -13,7 +16,11 @@ permissions:
 
 jobs:
   automerge:
-    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.base.ref == 'dev'
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.base.ref == 'dev' &&
+      !startsWith(github.event.pull_request.head.ref, 'dependabot/uv/backend/ie/') &&
+      !startsWith(github.event.pull_request.head.ref, 'dependabot/uv/backend/kgc/')
     runs-on: ubuntu-latest
     steps:
       - id: meta
