@@ -3,6 +3,7 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.openapi.utils import get_openapi
 
 from src.access_log import AccessLogMiddleware, configure_access_logger
@@ -104,6 +105,9 @@ def create_app(settings: APISettings | None = None) -> FastAPI:
             sustained_per_min=settings.rate_limit_per_minute,
             burst=settings.rate_limit_burst,
         )
+
+    # Level 9 (the default) costs far more CPU for almost no extra size.
+    app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)
 
     # Added last so it is outermost and wraps every other middleware's
     # responses. No CORSMiddleware: nothing calls the API from a browser
