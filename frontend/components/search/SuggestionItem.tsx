@@ -26,13 +26,11 @@ const entityIcon: Record<string, React.ReactNode> = {
 interface SuggestionItemProps {
   isSelected: boolean;
   suggestion: Suggestion;
-  onMouseMove: () => void;
 }
 
 const SuggestionItem = ({
   isSelected,
   suggestion,
-  onMouseMove,
 }: SuggestionItemProps) => {
   const router = useRouter();
   const { startNav } = useNavigationSignal();
@@ -81,7 +79,6 @@ const SuggestionItem = ({
       aria-label={`Open ${suggestion.entity_type} ${suggestion.common_name}`}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
-      onMouseMove={onMouseMove}
       className={`flex items-center gap-3 px-4 py-2.5 cursor-pointer border-b border-light-50/[0.06] transition-colors ${
         isSelected ? "bg-light-50/10" : "hover:bg-light-50/5"
       }`}

@@ -191,7 +191,7 @@ describe("search_select", () => {
   it("reports the normalised query, entity type and id on pick", () => {
     render(
       <WithTerm term="  ToMaTo ">
-        <SuggestionItem suggestion={suggestion} isSelected={false} onMouseMove={() => {}} />
+        <SuggestionItem suggestion={suggestion} isSelected={false} />
       </WithTerm>
     );
     fireEvent.click(screen.getByRole("button"));

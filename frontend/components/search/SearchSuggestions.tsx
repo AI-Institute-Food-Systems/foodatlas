@@ -57,12 +57,12 @@ const SearchSuggestions = () => {
   const [batchSize] = useState<number>(estimateBatchSize);
   const { suggestions, totalRows, isLoading } =
     useSearchAutocompleteOptions(batchSize, 1);
-  const {
-    selectedSuggestion,
-    setSelectedSuggestion,
-    cachedSuggestions,
-    setCachedSuggestions,
-  } = useContext(SearchContext);
+  // Selection belongs to the arrow keys alone; the mouse only gets the
+  // hover tint. Enter opens the selected suggestion, so when hovering also
+  // selected, a pointer resting under the input hijacked Enter and the
+  // results page was unreachable.
+  const { selectedSuggestion, cachedSuggestions, setCachedSuggestions } =
+    useContext(SearchContext);
   // Cache the total alongside suggestions so the "See all N" footer
   // survives brief refetches (typing keeps the previous list visible
   // until the new payload lands).
@@ -122,11 +122,6 @@ const SearchSuggestions = () => {
     };
   }, [cachedSuggestions.length, autocompleteTerm.length]);
 
-  // TODO: add feature where hitting enter performs different actions depending whether the target was selected via mouse or keyboard
-  const handleMouseMove = (index: number) => {
-    setSelectedSuggestion(index);
-  };
-
   return (
     <div className="w-full rounded z-50 foodatlas-search">
       {cachedSuggestions?.length > 0 && autocompleteTerm.length > 0 && (
@@ -135,17 +130,13 @@ const SearchSuggestions = () => {
           style={maxHeight ? { maxHeight } : undefined}
           className="flex flex-col rounded-xl border border-light-50/10 bg-light-950/80 backdrop-blur-xl shadow-xl shadow-black/40 overflow-hidden"
         >
-          <div
-            className="flex flex-col overflow-y-auto flex-1 min-h-0"
-            onMouseLeave={() => setSelectedSuggestion(-1)}
-          >
+          <div className="flex flex-col overflow-y-auto flex-1 min-h-0">
             {cachedSuggestions?.map(
               (suggestion: Suggestion, index: number) => (
                 <SuggestionItem
                   key={index}
                   suggestion={suggestion}
                   isSelected={selectedSuggestion === index}
-                  onMouseMove={() => handleMouseMove(index)}
                 />
               ),
             )}

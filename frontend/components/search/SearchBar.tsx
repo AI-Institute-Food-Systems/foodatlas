@@ -212,6 +212,8 @@ const SearchBar = () => {
   const handleInputChange = (event) => {
     event.preventDefault();
     setSearchTerm(event.target.value);
+    // The list is about to change; the arrowed-to row may be another entity.
+    setSelectedSuggestion(-1);
   };
 
   const handleSearchBarClear = () => setSearchTerm("");
