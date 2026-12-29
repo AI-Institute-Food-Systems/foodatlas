@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from typing import TYPE_CHECKING
 
 import pandas as pd
@@ -21,6 +22,8 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 SOURCE_ID = "foodon"
+
+_IRI = re.compile(r"<https?://[^<>\s]+>")
 
 
 class FoodOnAdapter:
@@ -127,6 +130,8 @@ def _parse_synonyms(group: pd.DataFrame) -> tuple[list[str], list[str]]:
     }
     for _, row in group.dropna(subset=["?type"]).iterrows():
         raw_label = _remove_suffix(str(row["?label"]))
+        if _IRI.fullmatch(raw_label):
+            continue
         mapped_type = type_map.get(row["?type"], row["?type"])
         syns.append(raw_label)
         syn_types.append(mapped_type)

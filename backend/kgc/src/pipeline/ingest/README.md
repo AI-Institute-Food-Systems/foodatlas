@@ -103,7 +103,7 @@ Only attributes that Phase 2 actually consumes. Everything else is dropped.
 ### FoodOn — food ontology hierarchy
 
 - **Input**: `data/FoodOn/foodon-synonyms.tsv` (a SPARQL export that includes both synonyms and the class hierarchy via the `?parent` column)
-- **Nodes**: One per unique `?class` URI. Synonyms grouped by type (`label`, `label_alt`, `exact`, `synonym`, `narrow`, `broad`, `taxon`).
+- **Nodes**: One per unique `?class` URI. Synonyms grouped by type (`label`, `label_alt`, `exact`, `synonym`, `narrow`, `broad`, `taxon`). Values that are only an IRI (e.g. an NCBITaxon link) are dropped.
 - **Edges**: `is_a` only, from the `?parent` column.
 - **Output**: 32,353 nodes, 39,503 edges
 
