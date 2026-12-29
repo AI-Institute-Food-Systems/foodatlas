@@ -23,10 +23,10 @@ def _synth(
     cert_arn: str | None = None,
     context: dict[str, str] | None = None,
 ) -> Template:
-    merged = dict(context or {})
+    merged = {"api_image_tag": "abc123", **(context or {})}
     if cert_arn:
         merged["api_cert_arn"] = cert_arn
-    app = cdk.App(context=merged or None)
+    app = cdk.App(context=merged)
     network = NetworkStack(app, "TestNetworkStack")
     storage = StorageStack(app, "TestStorageStack")
     downloads = DownloadsStack(app, "TestDownloadsStack")

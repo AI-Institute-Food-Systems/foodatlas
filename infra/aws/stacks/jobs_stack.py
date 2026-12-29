@@ -26,6 +26,8 @@ from aws_cdk import aws_rds as rds
 from aws_cdk import aws_s3 as s3
 from aws_cdk import aws_secretsmanager as secretsmanager
 
+from stacks.image_tag import require_image_tag
+
 if TYPE_CHECKING:
     from constructs import Construct
 
@@ -48,7 +50,7 @@ class JobsStack(cdk.Stack):
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
-        image_tag = self.node.try_get_context("db_image_tag") or "latest"
+        image_tag = require_image_tag(self, "db_image_tag")
 
         log_group = logs.LogGroup(
             self,

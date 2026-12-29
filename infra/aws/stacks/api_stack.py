@@ -21,7 +21,7 @@ the API image from ``backend/api/`` to that repository, then deploy this
 stack.
 
 Context variables:
-- ``api_image_tag`` (default ``latest``): image tag in ECR to deploy.
+- ``api_image_tag`` (required): image tag in ECR to deploy, the git SHA.
 - ``api_cert_arn``: ACM certificate ARN in the ALB's region. Enables HTTPS on port 443.
 - ``api_umami_website_id`` (optional): umami website id the API mirrors external ``/v1``
   usage into (``src/umami_sink.py``). Unset → no ``API_UMAMI_*`` env vars
@@ -48,6 +48,7 @@ from aws_cdk import aws_s3 as s3
 from aws_cdk import aws_secretsmanager as secretsmanager
 
 from stacks.api_waf import ApiWaf
+from stacks.image_tag import require_image_tag
 
 if TYPE_CHECKING:
     from constructs import Construct
@@ -77,7 +78,7 @@ class ApiStack(cdk.Stack):
     ) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
-        image_tag = self.node.try_get_context("api_image_tag") or "latest"
+        image_tag = require_image_tag(self, "api_image_tag")
         umami_website_id = self.node.try_get_context("api_umami_website_id")
         umami_host_url = self.node.try_get_context("api_umami_host_url")
 

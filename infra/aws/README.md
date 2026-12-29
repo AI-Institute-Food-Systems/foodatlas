@@ -47,11 +47,11 @@ uv run cdk ls                             # List all stack IDs in the app
 ## Context variables
 
 ```
-uv run cdk deploy FoodAtlasApiStack -c api_image_tag=abc1234
-uv run cdk deploy FoodAtlasJobsStack -c db_image_tag=abc1234
+uv run cdk deploy FoodAtlasApiStack -c api_image_tag=abc1234 -c db_image_tag=abc1234
+uv run cdk deploy FoodAtlasJobsStack -c api_image_tag=abc1234 -c db_image_tag=abc1234
 ```
 
-`api_image_tag` and `db_image_tag` default to `latest`. Use immutable git SHAs in production deploys for predictable rollbacks.
+`api_image_tag` and `db_image_tag` have no default. CDK builds every stack on each command, so pass both to `synth`, `diff` and `deploy`. Use the git SHA: tags in ECR are immutable, so one tag always names the same image.
 
 `api_umami_website_id` (persisted in `cdk.json`) turns on the API's umami `api_request` sink by setting `API_UMAMI_WEBSITE_ID` on the task. `api_umami_host_url` optionally overrides the umami base URL. Neither adds anything to the task definition when the id is unset.
 

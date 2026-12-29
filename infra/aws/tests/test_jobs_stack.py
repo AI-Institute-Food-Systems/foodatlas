@@ -15,7 +15,7 @@ from stacks.storage_stack import StorageStack
 
 
 def _synth() -> Template:
-    app = cdk.App()
+    app = cdk.App(context={"api_image_tag": "abc123", "db_image_tag": "abc123"})
     network = NetworkStack(app, "TestNetworkStack")
     storage = StorageStack(app, "TestStorageStack")
     downloads = DownloadsStack(app, "TestDownloadsStack")

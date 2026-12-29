@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-TAG="${1:-latest}"
+TAG="${1:?Usage: push-to-ecr.sh <tag> (use the git SHA; ECR tags are immutable)}"
 cd "$(dirname "$0")/.."
 
 ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
@@ -14,6 +14,14 @@ fi
 
 ECR_HOST="$ACCOUNT_ID.dkr.ecr.$REGION.amazonaws.com"
 IMAGE="$ECR_HOST/foodatlas-db"
+
+# ECR rejects a second push of an existing tag, so a rerun of the same commit
+# reuses the image that is already there.
+if aws ecr describe-images --region "$REGION" --repository-name foodatlas-db \
+    --image-ids "imageTag=$TAG" >/dev/null 2>&1; then
+    echo "$IMAGE:$TAG already exists; skipping build and push."
+    exit 0
+fi
 
 aws ecr get-login-password --region "$REGION" \
     | docker login --username AWS --password-stdin "$ECR_HOST"

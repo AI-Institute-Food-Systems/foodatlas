@@ -6,6 +6,9 @@ Holds two repositories:
 - ``foodatlas-db``   — the ad-hoc one-off jobs image used for ETL data
   loads (JobsStack)
 
+Tags are immutable: a git SHA always names the same image, so a rollback to
+it is safe and nobody can swap the image behind a deployed tag.
+
 Split from the consuming stacks to break the chicken-and-egg at first
 deploy: ECS cannot start a task until an image already exists in the
 repository, so the repos must be created and populated before the stacks
@@ -35,6 +38,7 @@ def _build_repository(scope: cdk.Stack, construct_id: str, name: str) -> ecr.Rep
         construct_id,
         repository_name=name,
         image_scan_on_push=True,
+        image_tag_mutability=ecr.TagMutability.IMMUTABLE,
         removal_policy=RemovalPolicy.RETAIN,
         lifecycle_rules=[
             ecr.LifecycleRule(

@@ -163,7 +163,7 @@ jobs:
 
       - name: CDK synth (infra/aws only)
         if: matrix.project.path == 'infra/aws'
-        run: cd infra/aws && uv run cdk synth --quiet
+        run: cd infra/aws && uv run cdk synth --quiet --context api_image_tag=ci --context db_image_tag=ci
         env:
           CDK_DEFAULT_ACCOUNT: "000000000000"
           CDK_DEFAULT_REGION: us-east-1

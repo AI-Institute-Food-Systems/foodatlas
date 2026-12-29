@@ -50,3 +50,11 @@ def test_lifecycle_rule_keeps_last_ten_images_on_all_repos() -> None:
     for repo in repos.values():
         policy_text = repo["Properties"]["LifecyclePolicy"]["LifecyclePolicyText"]
         assert '"countNumber":10' in policy_text
+
+
+def test_image_tags_are_immutable_on_all_repos() -> None:
+    template = _synth()
+    repos = template.find_resources("AWS::ECR::Repository")
+    assert len(repos) == 2
+    for repo in repos.values():
+        assert repo["Properties"]["ImageTagMutability"] == "IMMUTABLE"
