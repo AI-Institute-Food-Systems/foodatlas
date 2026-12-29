@@ -38,3 +38,17 @@ def test_public_and_isolated_subnets_exist() -> None:
         {"MapPublicIpOnLaunch": True},
         2,
     )
+
+
+def test_vpc_flow_logs_go_to_cloudwatch_for_30_days() -> None:
+    template = _synth()
+    template.resource_count_is("AWS::EC2::FlowLog", 1)
+    template.has_resource_properties(
+        "AWS::EC2::FlowLog",
+        {
+            "ResourceType": "VPC",
+            "TrafficType": "ALL",
+            "LogDestinationType": "cloud-watch-logs",
+        },
+    )
+    template.has_resource_properties("AWS::Logs::LogGroup", {"RetentionInDays": 30})

@@ -1,4 +1,4 @@
-"""Network stack: VPC only.
+"""Network stack: VPC and its flow logs.
 
 Layout:
 - 2 availability zones (structurally required by RDS subnet groups and ALB).
@@ -7,6 +7,7 @@ Layout:
   ingress to HTTPS from the internet).
 - Isolated subnets: RDS instance (no internet route).
 - No NAT gateway — saves ~$32/mo.
+- Flow logs for all traffic go to CloudWatch Logs with 30-day retention.
 
 Security groups are created in the stacks that own them (DatabaseStack for
 the RDS SG; ApiStack's `ApplicationLoadBalancedFargateService` auto-creates
@@ -19,7 +20,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 import aws_cdk as cdk
+from aws_cdk import RemovalPolicy
 from aws_cdk import aws_ec2 as ec2
+from aws_cdk import aws_logs as logs
 
 if TYPE_CHECKING:
     from constructs import Construct
@@ -54,4 +57,16 @@ class NetworkStack(cdk.Stack):
                 ),
             ],
             restrict_default_security_group=True,
+        )
+
+        flow_log_group = logs.LogGroup(
+            self,
+            "VpcFlowLogGroup",
+            retention=logs.RetentionDays.ONE_MONTH,
+            removal_policy=RemovalPolicy.DESTROY,
+        )
+        self.vpc.add_flow_log(
+            "VpcFlowLog",
+            destination=ec2.FlowLogDestination.to_cloud_watch_logs(flow_log_group),
+            traffic_type=ec2.FlowLogTrafficType.ALL,
         )
