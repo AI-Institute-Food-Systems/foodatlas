@@ -298,3 +298,56 @@ def test_api_alb_has_a_waf_web_acl() -> None:
     template = _synth()
     template.resource_count_is("AWS::WAFv2::WebACL", 1)
     template.resource_count_is("AWS::WAFv2::WebACLAssociation", 1)
+
+
+def test_alb_access_logs_go_to_a_private_bucket_for_90_days() -> None:
+    template = _synth()
+    template.has_resource_properties(
+        "AWS::ElasticLoadBalancingV2::LoadBalancer",
+        {
+            "LoadBalancerAttributes": Match.array_with(
+                [{"Key": "access_logs.s3.enabled", "Value": "true"}]
+            )
+        },
+    )
+    template.has_resource_properties(
+        "AWS::S3::Bucket",
+        {
+            "PublicAccessBlockConfiguration": {
+                "BlockPublicAcls": True,
+                "BlockPublicPolicy": True,
+                "IgnorePublicAcls": True,
+                "RestrictPublicBuckets": True,
+            },
+            "BucketEncryption": {
+                "ServerSideEncryptionConfiguration": [
+                    {"ServerSideEncryptionByDefault": {"SSEAlgorithm": "AES256"}}
+                ]
+            },
+            "LifecycleConfiguration": {
+                "Rules": [Match.object_like({"ExpirationInDays": 90})]
+            },
+        },
+    )
+    template.has_resource_properties(
+        "AWS::S3::BucketPolicy",
+        {
+            "PolicyDocument": {
+                "Statement": Match.array_with(
+                    [
+                        Match.object_like(
+                            {
+                                "Action": "s3:PutObject",
+                                "Effect": "Allow",
+                                "Principal": {
+                                    "Service": (
+                                        "logdelivery.elasticloadbalancing.amazonaws.com"
+                                    )
+                                },
+                            }
+                        )
+                    ]
+                )
+            }
+        },
+    )

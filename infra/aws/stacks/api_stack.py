@@ -47,6 +47,7 @@ from aws_cdk import aws_rds as rds
 from aws_cdk import aws_s3 as s3
 from aws_cdk import aws_secretsmanager as secretsmanager
 
+from stacks.api_access_logs import enable_access_logs
 from stacks.api_waf import ApiWaf
 
 if TYPE_CHECKING:
@@ -228,6 +229,7 @@ class ApiStack(cdk.Stack):
             **service_kwargs,
         )
 
+        enable_access_logs(self, self.service.load_balancer)
         ApiWaf(self, "ApiWaf", load_balancer=self.service.load_balancer)
 
         self.service.target_group.configure_health_check(
