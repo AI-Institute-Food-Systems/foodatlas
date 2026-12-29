@@ -46,7 +46,6 @@ import { TableFillerRow } from "@/components/basic/TableSkeleton";
 // page size is not ours to choose — matching it here keeps the slice and
 // the page counter in agreement.
 const ROWS_PER_PAGE = 20;
-const TABLE_ID = "chemical-composition-table";
 
 interface ChemicalCompositionTableProps {
   withConcentrations: Row[] | null | undefined;
@@ -67,7 +66,9 @@ const ChemicalCompositionTable = ({
 }: ChemicalCompositionTableProps) => {
   const reporter = useReportRows();
   const { getTablePaginations, setTablePaginations } = usePaginations();
-  const { currentPage } = getTablePaginations(TABLE_ID);
+  // Keyed per chemical, so a page number never carries over to the next one.
+  const tableId = `chemical-composition-${commonName}`;
+  const { currentPage } = getTablePaginations(tableId);
 
   const [search, setSearch] = useState("");
   const [sources, setSources] = useState<SourceKey[]>([]);
@@ -133,9 +134,9 @@ const ChemicalCompositionTable = ({
   // Narrowing the result set can strand the user past the last page.
   useEffect(() => {
     if (currentPage > numberOfPages) {
-      setTablePaginations(TABLE_ID, 1, ROWS_PER_PAGE);
+      setTablePaginations(tableId, 1, ROWS_PER_PAGE);
     }
-  }, [currentPage, numberOfPages, setTablePaginations]);
+  }, [currentPage, numberOfPages, setTablePaginations, tableId]);
 
   const pageRows = paginate(visibleRows, currentPage, ROWS_PER_PAGE);
 
@@ -177,19 +178,19 @@ const ChemicalCompositionTable = ({
       );
       return { column: next.by, direction: next.dir };
     });
-    setTablePaginations(TABLE_ID, 1, ROWS_PER_PAGE);
+    setTablePaginations(tableId, 1, ROWS_PER_PAGE);
   };
 
   const toggleSource = (key: SourceKey) => {
     setSources((prev) =>
       prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
     );
-    setTablePaginations(TABLE_ID, 1, ROWS_PER_PAGE);
+    setTablePaginations(tableId, 1, ROWS_PER_PAGE);
   };
 
   const handleSearchChange = (value: string) => {
     setSearch(value);
-    setTablePaginations(TABLE_ID, 1, ROWS_PER_PAGE);
+    setTablePaginations(tableId, 1, ROWS_PER_PAGE);
   };
 
   // Every dimension the sidebar can narrow by, back to first-render
@@ -199,7 +200,7 @@ const ChemicalCompositionTable = ({
     setSearch("");
     setSources([]);
     setIncludeUnmeasured(true);
-    setTablePaginations(TABLE_ID, 1, ROWS_PER_PAGE);
+    setTablePaginations(tableId, 1, ROWS_PER_PAGE);
   };
 
   // Sort is deliberately excluded: it reorders rows but hides none, and
@@ -233,7 +234,7 @@ const ChemicalCompositionTable = ({
           includeUnmeasured={includeUnmeasured}
           onToggleUnmeasured={() => {
             setIncludeUnmeasured((v) => !v);
-            setTablePaginations(TABLE_ID, 1, ROWS_PER_PAGE);
+            setTablePaginations(tableId, 1, ROWS_PER_PAGE);
           }}
         />
       }
@@ -247,7 +248,7 @@ const ChemicalCompositionTable = ({
         sort={sort}
         onSortChange={(next) => {
           setSort(next);
-          setTablePaginations(TABLE_ID, 1, ROWS_PER_PAGE);
+          setTablePaginations(tableId, 1, ROWS_PER_PAGE);
         }}
       />
 
@@ -301,7 +302,7 @@ const ChemicalCompositionTable = ({
 
       {numberOfPages > 1 && (
         <Pagination
-          tableId={TABLE_ID}
+          tableId={tableId}
           numberOfPages={numberOfPages}
           isLoading={false}
         />

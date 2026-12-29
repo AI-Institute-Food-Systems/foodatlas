@@ -56,7 +56,7 @@ const SearchSuggestions = () => {
   // handled the same way.
   const [batchSize] = useState<number>(estimateBatchSize);
   const { suggestions, totalRows, isLoading } =
-    useSearchAutocompleteOptions(batchSize);
+    useSearchAutocompleteOptions(batchSize, 1);
   const {
     selectedSuggestion,
     setSelectedSuggestion,

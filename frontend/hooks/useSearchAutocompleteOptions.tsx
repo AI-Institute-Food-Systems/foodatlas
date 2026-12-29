@@ -13,13 +13,22 @@ const fetcher = async (url: string) => {
   return json;
 };
 
+// Page state for /results, kept per term: a new search starts on page 1
+// instead of inheriting the page the last one was left on.
+export const resultsTableId = (term: string) => `results-page-${term}`;
+
 // Default 20 keeps the results page's UX unchanged; callers that need
 // a bigger batch (e.g. the dropdown, which is scrollable and gets a
-// single fetch — no pagination) pass a larger value up to 100.
-const useSearchAutocompleteOptions = (rowsPerPage: number = 20) => {
+// single fetch — no pagination) pass a larger value up to 100, and
+// page 1 so the /results pager never decides what they show.
+const useSearchAutocompleteOptions = (
+  rowsPerPage: number = 20,
+  page?: number
+) => {
   const { autocompleteTerm } = useContext(AutocompleteContext);
   const { getTablePaginations } = usePaginations();
-  const { currentPage } = getTablePaginations("results-page");
+  const tableId = resultsTableId(autocompleteTerm);
+  const currentPage = page ?? getTablePaginations(tableId).currentPage;
 
   // base url
   const baseUrl = `${apiBase()}/metadata/search?`;
@@ -44,6 +53,7 @@ const useSearchAutocompleteOptions = (rowsPerPage: number = 20) => {
   );
 
   return {
+    tableId,
     suggestions: data && data.data,
     totalRows: data && data?.metadata?.total_rows,
     currentPage: data && data.metadata.current_page,

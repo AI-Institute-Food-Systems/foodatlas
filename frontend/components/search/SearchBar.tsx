@@ -12,7 +12,9 @@ import TryChips from "@/components/search/TryChips";
 import { AutocompleteContext } from "@/context/autocompleteContext";
 import { useNavigationSignal } from "@/context/navigationContext";
 import { SearchContext } from "@/context/searchContext";
-import useSearchAutocompleteOptions from "@/hooks/useSearchAutocompleteOptions";
+import useSearchAutocompleteOptions, {
+  resultsTableId,
+} from "@/hooks/useSearchAutocompleteOptions";
 import { usePaginations } from "@/context/paginationsContext";
 import { normaliseQuery } from "@/utils/searchEvents";
 import { track } from "@/utils/umami";
@@ -49,7 +51,7 @@ const SearchBar = () => {
     suppressTransition,
   } = useContext(SearchContext);
   const { isLoading } = useSearchAutocompleteOptions();
-  const { setTablePaginations, getTablePaginations } = usePaginations();
+  const { setTablePaginations } = usePaginations();
   const { autocompleteTerm } = useContext(AutocompleteContext);
   const { startNav } = useNavigationSignal();
 
@@ -215,7 +217,7 @@ const SearchBar = () => {
   const handleSearchBarClear = () => setSearchTerm("");
 
   const handleSearchButtonClick = () => {
-    setTablePaginations("results-page", 1, 20);
+    setTablePaginations(resultsTableId(searchTerm), 1, 20);
     // The Search button carries id="foodatlas-search" so handleBlur
     // intentionally SKIPS tearing down focus when the user clicks it
     // (otherwise the dropdown would unmount mid-click and the
@@ -253,6 +255,7 @@ const SearchBar = () => {
         );
       } else {
         if (searchTerm.length > 0) {
+          setTablePaginations(resultsTableId(searchTerm), 1, 20);
           // Intermediate hint before the results page's own useEffect
           // takes over. Same half-navbar-gap values so the bar
           // doesn't visibly jump during the navigation.
@@ -336,7 +339,7 @@ const SearchBar = () => {
     // @ts-ignore
     if (e.relatedTarget?.id !== "foodatlas-search") {
       setSelectedSuggestion(-1);
-      // Do NOT call setTablePaginations("results-page") here — that
+      // Do NOT reset the /results pagination here — that
       // update cascades through PaginationsContext and causes every
       // usePaginations() consumer (BioactivityTable etc.) to re-render,
       // which re-triggers their data-fetch useEffect and shows a

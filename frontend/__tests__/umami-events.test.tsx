@@ -27,7 +27,8 @@ vi.mock("next/navigation", () => ({
 
 // SWR-backed search hook: hand each test its own settled result.
 const searchResult = { suggestions: undefined as unknown, totalRows: 0, isLoading: false };
-vi.mock("@/hooks/useSearchAutocompleteOptions", () => ({
+vi.mock("@/hooks/useSearchAutocompleteOptions", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   default: () => searchResult,
 }));
 
