@@ -1,4 +1,4 @@
-// Shared vocabulary for the "Report an issue" flow. The categories are
+// Shared vocabulary for the "Submit feedback" flow. The categories are
 // mirrored on the server (`/report/issue/send`); keep both lists in
 // sync when adding one.
 export const REPORT_CATEGORIES = [

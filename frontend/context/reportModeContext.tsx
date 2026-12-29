@@ -11,7 +11,7 @@ import {
 
 import type { ReportContext } from "@/types/Report";
 
-// Global state for the "Report an issue" flow. One provider high in the
+// Global state for the "Submit feedback" flow. One provider high in the
 // tree owns:
 //   - whether select-row mode is active (drives every table's rows)
 //   - the last-selected context (drives the report modal)
@@ -123,7 +123,7 @@ export const useReportRows = () => {
             selectForReport(rowContext);
           }
         },
-        "aria-label": "Report an issue with this row",
+        "aria-label": "Submit feedback on this row",
       };
     },
     [isSelectMode, selectForReport],

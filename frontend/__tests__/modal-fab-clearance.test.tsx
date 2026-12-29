@@ -1,5 +1,5 @@
 // On phones the modal sheet reaches the viewport bottom, and the
-// "Report an issue" FAB — fixed bottom-right, deliberately above the
+// "Submit feedback" FAB — fixed bottom-right, deliberately above the
 // dialog so a report can start from inside a table modal — sat exactly
 // on the pager's Next/Last buttons. Pages 2+ of any evidence list were
 // unreachable on a phone. The panel now reserves the FAB's footprint.
