@@ -32,17 +32,17 @@ export const COLUMNS: {
   align?: "left" | "right";
   sort?: SortColumn;
 }[] = [
-  { key: "name", label: "Food", width: "w-[36%]", sort: "name" },
+  { key: "name", label: "Food", width: "w-[32%] lg:w-[36%]", sort: "name" },
   {
     key: "concentration",
     label: "Concentration (mg/100g)",
-    width: "w-[44%]",
+    width: "",
     sort: "median_concentration",
   },
   {
     key: "evidence",
     label: "Evidence",
-    width: "w-[20%]",
+    width: "w-40",
     align: "right",
     sort: "evidence_count",
   },

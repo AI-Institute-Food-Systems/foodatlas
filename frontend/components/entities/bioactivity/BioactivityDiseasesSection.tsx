@@ -55,11 +55,11 @@ const PAGE_SIZE = 50;
 // count — so there is no button to move it onto, and removing the column
 // would lose the number rather than de-duplicate it.
 const SKELETON_COLUMNS: SkeletonColumn[] = [
-  { key: "disease", width: "w-[29%]" },
-  { key: "chemicals", width: "w-[10%]", align: "right" },
-  { key: "assays", width: "w-[10%]", align: "right" },
-  { key: "signal", width: "w-[29%]" },
-  { key: "targets", width: "w-[22%]" },
+  { key: "disease", width: "" },
+  { key: "chemicals", width: "w-[7.5rem]", align: "right" },
+  { key: "assays", width: "w-24", align: "right" },
+  { key: "signal", width: "w-[28%]" },
+  { key: "targets", width: "w-[10.5rem]" },
 ];
 
 const BioactivityDiseasesSection = ({ commonName }: Props) => {
@@ -134,14 +134,12 @@ const BioactivityDiseasesSection = ({ commonName }: Props) => {
         measured, not merely through a chemical the two happen to share.
       </p>
 
-      <div className="hidden md:block overflow-x-auto">
+      <div className="hidden lg:block overflow-x-auto">
         <table className="w-full table-fixed">
           <colgroup>
-            <col className="w-[29%]" />
-            <col className="w-[10%]" />
-            <col className="w-[10%]" />
-            <col className="w-[29%]" />
-            <col className="w-[22%]" />
+            {SKELETON_COLUMNS.map((c) => (
+              <col key={c.key} className={c.width} />
+            ))}
           </colgroup>
           <thead className="text-light-400 text-left">
             <tr>
@@ -208,11 +206,14 @@ const BioactivityDiseasesSection = ({ commonName }: Props) => {
         </table>
       </div>
 
-      {/* Mobile cards */}
+      {/* Cards below lg: the five columns do not fit there. */}
       {isLoading ? (
-        <TableSkeletonCards columns={SKELETON_COLUMNS} />
+        <TableSkeletonCards
+          columns={SKELETON_COLUMNS}
+          className="md:flex lg:hidden"
+        />
       ) : (
-      <div className="md:hidden divide-y divide-light-800">
+      <div className="lg:hidden divide-y divide-light-800">
         {visible.map((row) => {
           const report = rowReportProps(row);
           return (

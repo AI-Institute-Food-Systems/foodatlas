@@ -87,7 +87,9 @@ const ChemicalCompositionTableRow = ({
                 <Tooltip content="Percentage of the food's mass">
                   <span className="font-mono text-xs text-light-500 whitespace-nowrap tabular-nums text-right min-w-[3.5rem]">
                     {pctByMass}
-                    <span className="ml-1 text-light-600">by mass</span>
+                    <span className="hidden lg:inline ml-1 text-light-600">
+                      by mass
+                    </span>
                   </span>
                 </Tooltip>
               )}
