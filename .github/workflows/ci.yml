@@ -30,8 +30,14 @@ jobs:
       - name: Detect changed paths
         id: diff
         run: |
-          # On pull_request use the PR base; on workflow_dispatch fall back to
-          # origin/dev so manual reruns still filter jobs sensibly.
+          # A manual run checks everything: on dev, a diff against dev is empty
+          # and would skip every job.
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+            echo 'python_projects=[{"path":"backend/api","src":"src"},{"path":"backend/db","src":"src"},{"path":"backend/ie","src":"src"},{"path":"backend/kgc","src":"src"},{"path":"infra/aws","src":"stacks"}]' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # On pull_request use the PR base; on a branch push use origin/dev.
           BASE="${{ github.event.pull_request.base.sha }}"
           if [ -z "$BASE" ]; then
             BASE=$(git rev-parse origin/dev)
