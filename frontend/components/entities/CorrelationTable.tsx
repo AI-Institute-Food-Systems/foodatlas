@@ -19,7 +19,10 @@ import {
   TableSkeletonCards,
   TableSkeletonRows,
 } from "@/components/basic/TableSkeleton";
-import type { SkeletonColumn } from "@/components/basic/skeletonTokens";
+import {
+  API_ROWS_PER_PAGE,
+  type SkeletonColumn,
+} from "@/components/basic/skeletonTokens";
 import Pagination from "@/components/basic/Pagination";
 import CorrelationEvidenceModal from "@/components/entities/CorrelationEvidenceModal";
 import {
@@ -289,7 +292,10 @@ const CorrelationTable = ({
             </thead>
             <tbody className="text-sm font-light">
               {isLoading ? (
-                <TableSkeletonRows columns={skeletonColumns} />
+                <TableSkeletonRows
+                  columns={skeletonColumns}
+                  rows={API_ROWS_PER_PAGE}
+                />
               ) : isError || data.length === 0 ? (
                 <tr>
                   <td colSpan={headers.length}>

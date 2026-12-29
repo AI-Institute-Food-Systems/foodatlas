@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -7,6 +10,7 @@ import {
   TableSkeletonRows,
 } from "@/components/basic/TableSkeleton";
 import {
+  API_ROWS_PER_PAGE,
   TABLE_SKELETON_ROWS,
   TABLE_SKELETON_ROWS_MOBILE,
   type SkeletonColumn,
@@ -45,6 +49,22 @@ describe("TableSkeletonRows", () => {
     const { container } = renderRows(<TableSkeletonRows columns={COLUMNS} />);
     expect(container.querySelectorAll("tr")).toHaveLength(TABLE_SKELETON_ROWS);
   });
+
+  it.each(["food", "chemical", "disease"])(
+    "matches the page size of the %s API",
+    (repository) => {
+      const source = readFileSync(
+        join(
+          process.cwd(),
+          `../backend/api/src/repositories/${repository}.py`
+        ),
+        "utf8"
+      );
+      expect(source).toMatch(
+        new RegExp(`^ROWS_PER_PAGE = ${API_ROWS_PER_PAGE}$`, "m")
+      );
+    }
+  );
 
   it("pins right-aligned columns to the right", () => {
     const { container } = renderRows(

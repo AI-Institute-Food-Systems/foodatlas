@@ -30,6 +30,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
+import { API_ROWS_PER_PAGE } from "@/components/basic/skeletonTokens";
 import CorrelationTable from "@/components/entities/CorrelationTable";
 import { PaginationsProvider, usePaginations } from "@/context/paginationsContext";
 import { getDiseaseData } from "@/utils/fetching";
@@ -55,6 +56,20 @@ beforeEach(() => {
   vi.mocked(getDiseaseData).mockResolvedValue({
     data: { associations: [] },
     metadata: { total_rows: 0, total_pages: 0 },
+  });
+});
+
+describe("literature table loading state", () => {
+  it("reserves a full API page of rows", () => {
+    vi.mocked(getDiseaseData).mockReturnValue(new Promise(() => {}));
+    const { container } = render(
+      <PaginationsProvider>
+        <CorrelationTable commonName="inflammation" tableLocation="disease" />
+      </PaginationsProvider>
+    );
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(
+      API_ROWS_PER_PAGE
+    );
   });
 });
 
