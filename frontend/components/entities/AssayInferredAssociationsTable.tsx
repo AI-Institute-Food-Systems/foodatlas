@@ -66,15 +66,14 @@ export type { PeerDirection };
 // The field is still returned by the API and still travels in the row's
 // report metadata — only the column is gone.
 //
-// Mirrors the <colgroup> and cell alignment of the real table below, so
-// the loading grid lines up with the loaded one. Kept next to them: if
-// one changes, the other is a line away.
+// Drives the <colgroup> of the real table below too, so the loading grid
+// lines up with the loaded one. Button columns are sized to their content.
 const SKELETON_COLUMNS: SkeletonColumn[] = [
-  { key: "peer", width: "w-[28%]" },
-  { key: "signal", width: "w-[22%]" },
-  { key: "activities", width: "w-[17%]" },
-  { key: "target", width: "w-[17%]" },
-  { key: "evidence", width: "w-[16%]" },
+  { key: "peer", width: "" },
+  { key: "signal", width: "w-[8.25rem] xl:w-[11.75rem]" },
+  { key: "activities", width: "w-[10.75rem] xl:w-[11.75rem]" },
+  { key: "target", width: "w-40 xl:w-44" },
+  { key: "evidence", width: "w-[9.75rem] xl:w-[10.75rem]" },
 ];
 
 interface Props {
@@ -219,14 +218,12 @@ const AssayInferredAssociationsTable = ({
           ariaLabel={`Sort ${peerLabel.toLowerCase()}s`}
         />
       )}
-      <div className="hidden md:block overflow-x-auto">
+      <div className="hidden lg:block overflow-x-auto">
         <table className="w-full table-fixed">
           <colgroup>
-            <col className="w-[28%]" />
-            <col className="w-[22%]" />
-            <col className="w-[17%]" />
-            <col className="w-[17%]" />
-            <col className="w-[16%]" />
+            {SKELETON_COLUMNS.map((c) => (
+              <col key={c.key} className={c.width} />
+            ))}
           </colgroup>
           <thead className="text-light-400 text-left">
             <tr>
@@ -239,16 +236,17 @@ const AssayInferredAssociationsTable = ({
               >
                 {peerLabel}
               </Th>
-              <Th help="How CTD classifies the link: therapeutic (treats) or marker/mechanism (marks or drives). Opposite directions.">
+              <Th className="px-2 xl:px-4" help="How CTD classifies the link: therapeutic (treats) or marker/mechanism (marks or drives). Opposite directions.">
                 Signal
               </Th>
-              <Th help="What the bridging assays measure — the activity classes this pair was Active in">
+              <Th className="px-2 xl:px-4" help="What the bridging assays measure — the activity classes this pair was Active in">
                 Activities
               </Th>
-              <Th help="The protein target the bridging assays measure — what the association runs through">
+              <Th className="px-2 xl:px-4" help="The protein target the bridging assays measure — what the association runs through">
                 Target
               </Th>
               <Th
+                className="px-2 xl:px-4"
                 help="The source assays behind this association, and how many"
                 sort={{
                   active: sort.by === "n_assays",
@@ -287,11 +285,14 @@ const AssayInferredAssociationsTable = ({
         </table>
       </div>
 
-      {/* Mobile card view */}
+      {/* Cards below lg: the five columns do not fit there. */}
       {isLoading ? (
-        <TableSkeletonCards columns={SKELETON_COLUMNS} />
+        <TableSkeletonCards
+          columns={SKELETON_COLUMNS}
+          className="md:flex lg:hidden"
+        />
       ) : (
-        <div className="md:hidden divide-y divide-light-800">
+        <div className="lg:hidden divide-y divide-light-800">
           {visible.map((row) => (
             <PeerCard
               key={peerId(row, peer)}

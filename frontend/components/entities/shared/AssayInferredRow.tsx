@@ -84,24 +84,24 @@ export const PeerRow = ({
         </Link>
       </div>
     </td>
-    <td className="py-1.5 px-4">
+    <td className="py-1.5 px-2 xl:px-4">
       <SignalCell row={row} />
     </td>
-    <td className="py-1.5 px-4">
+    <td className="py-1.5 px-2 xl:px-4">
       <DetailCountButton
         n={n("activities")}
         noun="activity"
         onOpen={onOpenActivities}
       />
     </td>
-    <td className="py-1.5 px-4">
+    <td className="py-1.5 px-2 xl:px-4">
       <DetailCountButton
         n={n("targets")}
         noun="target"
         onOpen={onOpenTargets}
       />
     </td>
-    <td className="py-1.5 px-4">
+    <td className="py-1.5 px-2 xl:px-4">
       <DetailCountButton n={n("assays")} noun="assay" onOpen={onOpenAssays} />
     </td>
   </tr>

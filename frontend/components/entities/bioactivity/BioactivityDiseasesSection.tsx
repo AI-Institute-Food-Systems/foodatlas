@@ -43,8 +43,8 @@ interface Props {
 
 const PAGE_SIZE = 50;
 
-// Mirrors the <colgroup> and cell alignment of the real table below, so
-// the loading grid lines up with the loaded one.
+// Drives the <colgroup> of the real table below too, so the loading grid
+// lines up with the loaded one.
 // No Active column: n_active_measurements is identically equal to
 // n_assays across all 408,118 rows of mv_disease_bioactivity, so it was
 // the same number printed twice.
