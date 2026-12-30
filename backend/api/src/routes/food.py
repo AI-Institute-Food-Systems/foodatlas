@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.dependencies import get_db, verify_api_key
 from src.repositories import bioactivity, efficacy, food, taxonomy
+from src.repositories.food_profile import get_profile
 
 if TYPE_CHECKING:
     from src.repositories.trust_filter import TrustMode
@@ -41,7 +42,7 @@ async def food_profile(
     common_name: str = Query(...),
     db: AsyncSession = Depends(get_db),
 ):
-    return await food.get_profile(db, common_name)
+    return await get_profile(db, common_name)
 
 
 @router.get("/composition/counts")

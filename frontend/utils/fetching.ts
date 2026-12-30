@@ -1,4 +1,4 @@
-import { DownloadEntry, MacroAndMicroData, Metadata, TaxonomyData } from "@/types";
+import { DownloadEntry, FoodProfile, Metadata, TaxonomyData } from "@/types";
 import { ChemicalCompositionRow } from "@/utils/chemicalComposition";
 
 // /chemical/composition splits foods by whether a median concentration
@@ -109,24 +109,18 @@ export async function getTaxonomyData(
   return data.data;
 }
 
-// fetch food macro & micro data
-export async function getFoodMacroAndMicroData(
+// The cards above the composition table. Null, which hides them, when the API
+// did not answer or still answers in its previous shape.
+export async function getFoodProfile(
   commonName: string
-): Promise<MacroAndMicroData> {
+): Promise<FoodProfile | null> {
   const response = await apiFetch(
     `${apiBase()}/food/profile?common_name=${encodeURIComponent(commonName)}`,
     { revalidate: 86400 }
   );
-
-  if (!response.ok) {
-    throw new Error(
-      `Failed to fetch macro and micro data for food ${commonName}`
-    );
-  }
-
+  if (!response.ok) return null;
   const { data } = await response.json();
-
-  return data;
+  return data?.macronutrients ? data : null;
 }
 
 // fetch food composition data, i.e. its chemical composition

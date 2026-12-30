@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config import APISettings
 
+from ._nutrients import MACRO_FDC_IDS, NOT_MACRONUTRIENT_SQL
 from ._search_util import build_ilike_pattern
 from ._sources import (
     COMPOSITION_SOURCES,
@@ -23,13 +24,6 @@ from .trust_filter import (
 )
 
 ROWS_PER_PAGE = 25
-
-NUTRIENT_KEY_MAP = {
-    "carbohydrate": "carbohydrates(incl.fiber)",
-    "fatty acid": "lipids",
-    "amino acid": "amino acids and proteins",
-    "nucleotide": "others",
-}
 
 # Which sources exist, and the SQL/Python predicates over them, live in
 # ._sources — see that module for why (the rows path and the counts path
@@ -72,42 +66,6 @@ async def get_metadata(session: AsyncSession, common_name: str) -> dict[str, obj
     for row in data:
         row["external_ids"] = format_external_ids(row.get("external_ids"))
     return {"data": data, "metadata": {"row_count": len(data)}}
-
-
-async def get_profile(session: AsyncSession, common_name: str) -> dict[str, object]:
-    """Get macro/micronutrient profile grouped by classification."""
-    result = await session.execute(
-        text("""
-            SELECT chemical_name AS name, chemical_foodatlas_id AS id,
-                   chemical_classification, median_concentration
-            FROM mv_food_chemical_composition
-            WHERE food_name = :name
-            ORDER BY (median_concentration->>'value')::NUMERIC DESC NULLS LAST
-        """),
-        {"name": common_name},
-    )
-    profile: dict[str, list] = {
-        "carbohydrates(incl.fiber)": [],
-        "lipids": [],
-        "vitamins": [],
-        "amino acids and proteins": [],
-        "minerals(incl.derivatives)": [],
-        "others": [],
-    }
-    for row in result:
-        mapping = row._mapping
-        classifications = mapping["chemical_classification"] or []
-        entry = {
-            "id": mapping["id"],
-            "name": mapping["name"],
-            "median_concentration": mapping["median_concentration"],
-        }
-        for cls in classifications:
-            key = NUTRIENT_KEY_MAP.get(cls)
-            if key and key in profile:
-                profile[key].append(entry)
-
-    return {"data": profile}
 
 
 def _collect_attestation_ids(row: dict) -> list[str]:
@@ -200,9 +158,12 @@ async def get_composition_counts(
             "SELECT id, chemical_name, chemical_classification, "
             "median_concentration, " + ALL_EVIDENCE_COLS + " "
             "FROM mv_food_chemical_composition "
-            "WHERE food_name = :name AND " + any_source_sql()
+            "WHERE food_name = :name AND "
+            + any_source_sql()
+            + " AND "
+            + NOT_MACRONUTRIENT_SQL
         ),
-        {"name": common_name},
+        {"name": common_name, "macro_ids": MACRO_FDC_IDS},
     )
     rows = [dict(r._mapping) for r in result]
 
@@ -341,6 +302,8 @@ async def get_composition(
         show_all_rows,
         classifications,
     )
+    where_parts.append(NOT_MACRONUTRIENT_SQL)
+    params["macro_ids"] = MACRO_FDC_IDS
     sort_col = VALID_SORT_COLS.get(sort_by, "chemical_name")
     direction = sort_dir.upper() if sort_dir.upper() in VALID_DIRECTIONS else "DESC"
 

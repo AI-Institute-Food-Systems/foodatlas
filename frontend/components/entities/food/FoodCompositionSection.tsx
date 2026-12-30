@@ -63,7 +63,8 @@ import {
   ALL_SOURCE_VALUES,
   SOURCE_OPTIONS,
 } from "@/components/entities/food/compositionSources";
-import { FoodCompositionData } from "@/types";
+import FoodProfileCards from "@/components/entities/food/FoodProfileCards";
+import { FoodCompositionData, FoodProfile } from "@/types";
 import TableEmptyState from "@/components/entities/shared/TableEmptyState";
 
 // headers for table
@@ -135,11 +136,13 @@ export type FoodCompositionPayload = {
 interface FoodCompositionSectionProps {
   commonName: string;
   initialData?: FoodCompositionPayload | null;
+  profile?: FoodProfile | null;
 }
 
 const FoodCompositionSection = ({
   commonName,
   initialData = null,
+  profile = null,
 }: FoodCompositionSectionProps) => {
   const router = useRouter();
   const pathname = usePathname();
@@ -779,6 +782,13 @@ const FoodCompositionSection = ({
 
   return (
     <>
+      {profile && (
+        <FoodProfileCards
+          profile={profile}
+          selectedClasses={classificationFilter}
+          onToggleClass={toggleClassification}
+        />
+      )}
       <FilterPanel
         id="composition"
         search={searchInput}
