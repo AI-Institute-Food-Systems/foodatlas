@@ -17,7 +17,7 @@ const Link = ({
 }: ExternalLinkProps) => {
   return (
     <a
-      className={`underline decoration-1 underline-offset-4 break-all hover:opacity-60 transition duration-300 ease-in-out ${className}`}
+      className={`underline decoration-1 underline-offset-4 [overflow-wrap:anywhere] hover:opacity-60 transition duration-300 ease-in-out ${className}`}
       href={href}
       target={isExternal ? "_blank" : ""}
       rel={isExternal ? "noopener noreferrer" : ""}
