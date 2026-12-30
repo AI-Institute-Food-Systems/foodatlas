@@ -77,7 +77,8 @@ const CorrelationTable = ({
   onTotalRowsChange,
   initialData = null,
 }: CorrelationTableProps) => {
-  const tableId = tableLocation + "-correlation-table";
+  // Keyed per entity, so a page number never carries over to the next one.
+  const tableId = `${tableLocation}-correlation-${commonName}`;
   const peer = tableLocation === "chemical" ? "disease" : "chemical";
 
   const { getTablePaginations, setTablePaginations } = usePaginations();

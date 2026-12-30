@@ -1,4 +1,10 @@
-import { FaInstagram, FaLinkedin, FaThreads, FaYoutube } from "react-icons/fa6";
+import {
+  FaGithub,
+  FaInstagram,
+  FaLinkedin,
+  FaThreads,
+  FaYoutube,
+} from "react-icons/fa6";
 import { MdOutlineMailOutline } from "react-icons/md";
 
 import FoodAtlasIcon from "@/components/icons/FoodAltasIcon";
@@ -120,6 +126,14 @@ const Footer = () => {
               aria-label="AIFS on YouTube"
             >
               <FaYoutube className="h-8 w-8 md:h-9 md:w-9" />
+            </a>
+            <a
+              className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 cursor-pointer hover:text-light-50 transition duration-300 ease-in-out"
+              href="https://github.com/AI-Institute-Food-Systems/foodatlas"
+              tabIndex={0}
+              aria-label="FoodAtlas on GitHub"
+            >
+              <FaGithub className="h-8 w-8 md:h-9 md:w-9" />
             </a>
           </div>
           {/* copyright — two paragraphs (grant blurb + copyright/license line)

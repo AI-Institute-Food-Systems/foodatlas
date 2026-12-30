@@ -21,3 +21,15 @@ describe("Footer license line", () => {
     );
   });
 });
+
+describe("Footer links", () => {
+  it("links the FoodAtlas repository", () => {
+    render(<Footer />);
+    expect(
+      screen.getAllByRole("link", { name: "FoodAtlas on GitHub" })[0],
+    ).toHaveAttribute(
+      "href",
+      "https://github.com/AI-Institute-Food-Systems/foodatlas",
+    );
+  });
+});
