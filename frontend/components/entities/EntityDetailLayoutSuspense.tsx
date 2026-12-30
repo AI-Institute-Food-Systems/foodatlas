@@ -1,7 +1,11 @@
 import Card from "@/components/basic/Card";
 import Skeleton from "@/components/basic/Skeleton";
 import { TableSkeleton } from "@/components/basic/TableSkeleton";
-import type { SkeletonColumn } from "@/components/basic/skeletonTokens";
+import {
+  API_ROWS_PER_PAGE,
+  TABLE_SKELETON_ROWS,
+  type SkeletonColumn,
+} from "@/components/basic/skeletonTokens";
 import {
   FILTER_SIDEBAR_CLASS,
   FILTER_STICKY_CLASS,
@@ -30,6 +34,14 @@ const SHELL_COLUMNS: SkeletonColumn[] = [
   { key: "metric-a", width: "w-[25%]", align: "right" },
   { key: "metric-b", width: "w-[25%]", align: "right" },
 ];
+
+// Page size of each entity's default tab.
+const SHELL_ROWS: Record<EntityType, number> = {
+  food: API_ROWS_PER_PAGE,
+  chemical: TABLE_SKELETON_ROWS,
+  disease: API_ROWS_PER_PAGE,
+  bioactivity: TABLE_SKELETON_ROWS,
+};
 
 interface Props {
   entityType: EntityType;
@@ -150,7 +162,10 @@ const EntityDetailLayoutSuspense = ({ entityType }: Props) => {
              * default tab's table shares. It shows only for the moment
              * before the SSR shell arrives, after which each table's own
              * skeleton takes over with its real column spec. */}
-            <TableSkeleton columns={SHELL_COLUMNS} />
+            <TableSkeleton
+              columns={SHELL_COLUMNS}
+              rows={SHELL_ROWS[entityType]}
+            />
           </div>
         </Card>
       </section>

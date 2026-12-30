@@ -30,6 +30,7 @@ import {
   TableFillerRow,
   TableSkeletonRows,
 } from "@/components/basic/TableSkeleton";
+import { API_ROWS_PER_PAGE } from "@/components/basic/skeletonTokens";
 import { useReportRows } from "@/context/reportModeContext";
 import { AmbiguityBadge } from "@/components/basic/Ambiguity";
 import { TrustBadge } from "@/components/basic/TrustBadge";
@@ -69,9 +70,6 @@ import TableEmptyState from "@/components/entities/shared/TableEmptyState";
 // headers for table
 // One spec drives the <colgroup>, the <th>s and the loading skeleton, so
 // the placeholder grid can't drift from the real one.
-// The API's ROWS_PER_PAGE for this endpoint.
-const API_ROWS_PER_PAGE = 25;
-
 const TABLE_HEADERS = [
   {
     key: "chemical",
@@ -866,7 +864,10 @@ const FoodCompositionSection = ({
               </thead>
               <tbody className="text-sm font-light">
                 {showSkeleton ? (
-                  <TableSkeletonRows columns={TABLE_HEADERS} />
+                  <TableSkeletonRows
+                    columns={TABLE_HEADERS}
+                    rows={API_ROWS_PER_PAGE}
+                  />
                 ) : isError ? (
                   // error message
                   <tr>

@@ -43,9 +43,12 @@ export const SKELETON_SHAPE: Record<SkeletonShape, string> = {
 // THE row-count rule: never render more skeleton rows than the real
 // first page will render. Under-reserving only grows the page as data
 // lands (harmless); over-reserving shrinks it and jumps content upward
-// under the user's cursor. Every paginated table here serves 20 rows per
-// page (Pagination hardcodes it), so:
+// under the user's cursor. Tables paged in the browser, and the
+// bioactivity endpoints, show 20 rows per page:
 export const TABLE_SKELETON_ROWS = 20;
+// Food composition and literature correlation are paged by the API at 25.
+// Must match ROWS_PER_PAGE in backend/api/src/repositories/{food,chemical,disease}.py.
+export const API_ROWS_PER_PAGE = 25;
 // Mobile cards are roughly 5x taller than a desktop row, so 20 would be
 // over two viewports of skeleton. A short skeleton that lengthens beats
 // a long one that collapses.
