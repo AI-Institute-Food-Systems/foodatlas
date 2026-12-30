@@ -27,7 +27,8 @@ vi.mock("next/navigation", () => ({
 
 // SWR-backed search hook: hand each test its own settled result.
 const searchResult = { suggestions: undefined as unknown, totalRows: 0, isLoading: false };
-vi.mock("@/hooks/useSearchAutocompleteOptions", () => ({
+vi.mock("@/hooks/useSearchAutocompleteOptions", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   default: () => searchResult,
 }));
 
@@ -190,7 +191,7 @@ describe("search_select", () => {
   it("reports the normalised query, entity type and id on pick", () => {
     render(
       <WithTerm term="  ToMaTo ">
-        <SuggestionItem suggestion={suggestion} isSelected={false} onMouseMove={() => {}} />
+        <SuggestionItem suggestion={suggestion} isSelected={false} />
       </WithTerm>
     );
     fireEvent.click(screen.getByRole("button"));

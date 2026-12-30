@@ -144,7 +144,10 @@ const FoodCompositionSection = ({
   const router = useRouter();
   const pathname = usePathname();
   const { getTablePaginations, setTablePaginations } = usePaginations();
-  const { currentPage } = getTablePaginations("food-composition-table");
+  // Keyed per food: with one shared id, page 7 of tomato opened the next
+  // food on page 7 too.
+  const tableId = `food-composition-${commonName}`;
+  const { currentPage } = getTablePaginations(tableId);
   // The seed is page 1 with nothing searched or highlighted. The page is
   // cached (ISR), so the URL's ?search= / ?highlight= / #highlight= are
   // read after mount, and each triggers its own fetch.
@@ -348,7 +351,7 @@ const FoodCompositionSection = ({
           result.metadata?.highlight_page ?? null;
         if (findChemical && resolvedPage && resolvedPage !== currentPage) {
           setTablePaginations(
-            "food-composition-table",
+            tableId,
             resolvedPage,
             20
           );
@@ -392,6 +395,7 @@ const FoodCompositionSection = ({
     classificationFilter,
     findChemical,
     setTablePaginations,
+    tableId,
   ]);
 
   // Once the highlighted row is rendered, (1) measure it relative to the
@@ -493,7 +497,7 @@ const FoodCompositionSection = ({
 
   // handle source filter change
   const handleFilterChange = (sources: string[]) => {
-    setTablePaginations("food-composition-table", 1, 20);
+    setTablePaginations(tableId, 1, 20);
     setSourceFilters(sources);
   };
 
@@ -518,7 +522,7 @@ const FoodCompositionSection = ({
     setClassificationFilter([]);
     setShowAllConcentrations(true);
     setShowLowTrust(false);
-    setTablePaginations("food-composition-table", 1, 20);
+    setTablePaginations(tableId, 1, 20);
   };
 
   // Empty-state body shared between desktop table + mobile card list.
@@ -603,14 +607,14 @@ const FoodCompositionSection = ({
   // handle search
   const handleSearch = (value: string) => {
     setSearchTerm(() => {
-      setTablePaginations("food-composition-table", 1, 20);
+      setTablePaginations(tableId, 1, 20);
       return value.toLowerCase();
     });
   };
 
   const handleSearchClear = () => {
     setSearchTerm("");
-    setTablePaginations("food-composition-table", 1, 20);
+    setTablePaginations(tableId, 1, 20);
   };
 
   // Header click: the shared rule (nextSort) — a new column starts
@@ -619,7 +623,7 @@ const FoodCompositionSection = ({
   // first click on Concentration gave the LOWEST values while every
   // other table's gave the highest.
   const handleSortClick = (sortName: string) => {
-    setTablePaginations("food-composition-table", 1, 20);
+    setTablePaginations(tableId, 1, 20);
     setSort((prev) => {
       const next = nextSort(
         { by: prev.column, dir: prev.direction },
@@ -632,12 +636,12 @@ const FoodCompositionSection = ({
 
   const handleConcentrationSwitchChange = () => {
     setShowAllConcentrations((prev) => !prev);
-    setTablePaginations("food-composition-table", 1, 20);
+    setTablePaginations(tableId, 1, 20);
   };
 
   const handleLowTrustSwitchChange = () => {
     setShowLowTrust((prev) => !prev);
-    setTablePaginations("food-composition-table", 1, 20);
+    setTablePaginations(tableId, 1, 20);
   };
 
   const getRowEvidenceCount = (row: FoodCompositionData) =>
@@ -645,14 +649,14 @@ const FoodCompositionSection = ({
 
 
   const toggleClassification = (cls: string) => {
-    setTablePaginations("food-composition-table", 1, 20);
+    setTablePaginations(tableId, 1, 20);
     setClassificationFilter((prev) =>
       prev.includes(cls) ? prev.filter((c) => c !== cls) : [...prev, cls]
     );
   };
 
   const toggleSource = (source: string) => {
-    setTablePaginations("food-composition-table", 1, 20);
+    setTablePaginations(tableId, 1, 20);
     setSourceFilters((prev) =>
       prev.includes(source)
         ? prev.filter((s) => s !== source)
@@ -746,7 +750,7 @@ const FoodCompositionSection = ({
         onClear={
           classificationFilter.length > 0
             ? () => {
-                setTablePaginations("food-composition-table", 1, 20);
+                setTablePaginations(tableId, 1, 20);
                 setClassificationFilter([]);
               }
             : undefined
@@ -796,7 +800,7 @@ const FoodCompositionSection = ({
               columns={MOBILE_SORT_COLUMNS}
               onChange={({ by, dir }) => {
                 setSort({ column: by, direction: dir });
-                setTablePaginations("food-composition-table", 1, 20);
+                setTablePaginations(tableId, 1, 20);
               }}
             />
           )}
@@ -1158,7 +1162,7 @@ const FoodCompositionSection = ({
           {(numberOfPages > 1 || isLoading) && (
             <div className="mt-8 max-w-xl w-full mx-auto">
               <Pagination
-                tableId={"food-composition-table"}
+                tableId={tableId}
                 numberOfPages={numberOfPages}
                 isLoading={showSkeleton}
                 isBusy={isRefetching}

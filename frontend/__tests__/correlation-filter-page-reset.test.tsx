@@ -34,7 +34,7 @@ import CorrelationTable from "@/components/entities/CorrelationTable";
 import { PaginationsProvider, usePaginations } from "@/context/paginationsContext";
 import { getDiseaseData } from "@/utils/fetching";
 
-const TABLE_ID = "disease-correlation-table";
+const TABLE_ID = "disease-correlation-inflammation";
 
 // Puts the table on page 3 the way the pager would, then hands control
 // back to the test.
