@@ -209,6 +209,26 @@ export const formatConcentrationValueAlt = (value: number | undefined) => {
   return numValue.toLocaleString(undefined, { maximumFractionDigits: 2 });
 };
 
+// A mg/100g amount in the unit it reads best in. Nutrients span water at
+// 90 g to vitamin B12 at a microgram, so one fixed unit shows either
+// 90,000 or 1.00e-3.
+export const formatAmountPer100g = (
+  amount: { value: number; unit: string } | null
+): string => {
+  if (!amount) return "—";
+  const { value, unit } = amount;
+  if (unit !== "mg/100g") {
+    return `${formatConcentrationValueAlt(value)} ${formatUnit(unit)}`;
+  }
+  const [scaled, label] =
+    value >= 1000
+      ? [value / 1000, "g"]
+      : value >= 0.1
+      ? [value, "mg"]
+      : [value * 1000, "µg"];
+  return `${formatConcentrationValueAlt(scaled)} ${label}`;
+};
+
 // Units arrive as raw tokens from the source data. Only display is
 // affected — filters and comparisons keep using the underlying value.
 const UNIT_LABELS: Record<string, string> = {

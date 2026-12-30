@@ -44,14 +44,12 @@ class TestFoodMetadata:
 
 # -- /food/profile ---------------------------------------------------------
 
-FOOD_PROFILE_SAMPLE = {
+FOOD_PROFILE_SAMPLE: dict = {
     "data": {
-        "carbohydrates(incl.fiber)": [{"name": "glucose", "median_concentration": 5.0}],
-        "lipids": [],
+        "macronutrients": [],
+        "minerals": [],
         "vitamins": [],
-        "amino acids and proteins": [],
-        "minerals(incl.derivatives)": [],
-        "others": [],
+        "metabolites": [{"classification": "flavonoid", "count": 12}],
     },
 }
 
@@ -59,14 +57,13 @@ FOOD_PROFILE_SAMPLE = {
 class TestFoodProfile:
     def test_returns_profile_data(self, client: TestClient, mock_db: AsyncMock) -> None:
         with patch(
-            "src.repositories.food.get_profile",
+            "src.routes.food.get_profile",
             return_value=FOOD_PROFILE_SAMPLE,
         ):
             resp = client.get("/food/profile", params={"common_name": "apple"})
         assert resp.status_code == 200
         body = resp.json()
-        assert "data" in body
-        assert "carbohydrates(incl.fiber)" in body["data"]
+        assert body == FOOD_PROFILE_SAMPLE
 
     def test_missing_common_name_returns_422(self, client: TestClient) -> None:
         resp = client.get("/food/profile")

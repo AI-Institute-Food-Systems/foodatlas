@@ -8,7 +8,6 @@ from src.repositories.food import (
     get_composition,
     get_composition_counts,
     get_metadata,
-    get_profile,
 )
 
 
@@ -59,49 +58,6 @@ class TestFoodGetMetadata:
         result = await get_metadata(session, "nonexistent")
         assert result["data"] == []
         assert result["metadata"]["row_count"] == 0
-
-
-class TestFoodGetProfile:
-    @pytest.mark.asyncio
-    async def test_groups_by_classification(self) -> None:
-        row = _make_row(
-            name="glucose",
-            id="FA:C001",
-            chemical_classification=["carbohydrate"],
-            median_concentration=5.0,
-        )
-        session = _mock_session_single([row])
-        result = await get_profile(session, "apple")
-        carbs = result["data"]["carbohydrates(incl.fiber)"]
-        assert len(carbs) == 1
-        assert carbs[0]["name"] == "glucose"
-
-    @pytest.mark.asyncio
-    async def test_unknown_classification_ignored(self) -> None:
-        row = _make_row(
-            name="mystery",
-            id="FA:C999",
-            chemical_classification=["unknown category"],
-            median_concentration=1.0,
-        )
-        session = _mock_session_single([row])
-        result = await get_profile(session, "apple")
-        for bucket in result["data"].values():
-            assert len(bucket) == 0
-
-    @pytest.mark.asyncio
-    async def test_null_classification_handled(self) -> None:
-        row = _make_row(
-            name="water",
-            id="FA:C002",
-            chemical_classification=None,
-            median_concentration=100.0,
-        )
-        session = _mock_session_single([row])
-        result = await get_profile(session, "apple")
-        # None classification -> no buckets filled
-        total = sum(len(v) for v in result["data"].values())
-        assert total == 0
 
 
 class TestFoodGetComposition:

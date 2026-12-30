@@ -15,6 +15,7 @@ import {
   getFoodBioactivities,
   getFoodCompositionData,
   getFoodInferredBioactivities,
+  getFoodProfile,
   getMetaData,
 } from "@/utils/fetching";
 import JsonLd from "@/components/misc/JsonLd";
@@ -79,7 +80,7 @@ const FoodPage = async ({ params }: FoodPageProps) => {
   // Bioactivities badge sums the direct (food→bioactivity) and inferred
   // (via chemicals-in-food) totals — same shape as the two tables rendered
   // in the tab, so the badge matches what the user actually sees.
-  const [compPayload, bioPayload, inferredBioPayload, metaPayload] =
+  const [compPayload, bioPayload, inferredBioPayload, metaPayload, profile] =
     await Promise.all([
       getFoodCompositionData(
         commonName,
@@ -94,6 +95,7 @@ const FoodPage = async ({ params }: FoodPageProps) => {
       getFoodBioactivities(commonName).catch(() => null),
       getFoodInferredBioactivities(commonName).catch(() => null),
       getMetaData(commonName, entityType).catch(() => null),
+      getFoodProfile(commonName).catch(() => null),
     ]);
   const anchorId = metaPayload?.id ?? null;
   const compositionCount =
@@ -149,6 +151,7 @@ const FoodPage = async ({ params }: FoodPageProps) => {
               <FoodCompositionSection
                 commonName={commonName}
                 initialData={compPayload}
+                profile={profile}
               />
             ),
           },

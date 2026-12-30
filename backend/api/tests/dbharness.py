@@ -61,6 +61,7 @@ CREATE TABLE mv_chemical_entities (
     foodatlas_id            TEXT,
     common_name             TEXT,
     chemical_classification TEXT[],
+    external_ids            JSONB DEFAULT '{}',
     ambiguity_siblings      JSONB DEFAULT '[]'
 )
 """

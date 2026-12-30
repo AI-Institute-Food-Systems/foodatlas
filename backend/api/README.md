@@ -53,7 +53,7 @@ All routes (except `/health`) require the `Authorization: Bearer <API_KEY>` head
 | GET | `/health` | Liveness probe (no auth, used by ALB target group) |
 | GET | `/food/metadata` | Food entity metadata |
 | GET | `/food/taxonomy` | Food's FoodOn ancestor chain |
-| GET | `/food/profile` | Macro and micro nutrient profile |
+| GET | `/food/profile` | Macronutrients, minerals, vitamins and metabolite class counts |
 | GET | `/food/composition` | Food-chemical composition (paginated) |
 | GET | `/food/composition/counts` | Composition row counts per chemical group (used to drive composition filters) |
 | GET | `/chemical/metadata` | Chemical entity metadata |

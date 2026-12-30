@@ -14,7 +14,7 @@ import { ExternalIds } from "@/types/ExternalIds";
 import { Metadata } from "@/types/Metadata";
 import { ChemicalCorrelation } from "@/types/ChemicalCorrelation";
 import { FoodCompositionData } from "@/types/FoodCompositionData";
-import { MacroAndMicroData } from "./MacroAndMicroData";
+import { FoodProfile } from "@/types/FoodProfile";
 import { TaxonomyData, TaxonomyNode, TaxonomyEdge } from "./TaxonomyData";
 import {
   BioactivityAssayMeta,
@@ -47,7 +47,7 @@ export type {
   Metadata,
   ChemicalCorrelation,
   FoodCompositionData,
-  MacroAndMicroData,
+  FoodProfile,
   TaxonomyData,
   TaxonomyNode,
   TaxonomyEdge,
