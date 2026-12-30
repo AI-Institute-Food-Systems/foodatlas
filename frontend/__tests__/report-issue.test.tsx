@@ -97,14 +97,14 @@ describe("Global Report FAB + useReportRows flow", () => {
     // FAB visible as an idle button; no select-mode status banner yet.
     expect(
       screen.getByRole("button", {
-        name: /report an issue with a data point/i,
+        name: /submit feedback on a data point/i,
       }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: /report an issue with a data point/i,
+        name: /submit feedback on a data point/i,
       }),
     );
 
@@ -115,7 +115,7 @@ describe("Global Report FAB + useReportRows flow", () => {
     // Each row is now announced as a button.
     expect(
       screen.getAllByRole("button", {
-        name: /report an issue with this row/i,
+        name: /submit feedback on this row/i,
       }),
     ).toHaveLength(2);
   });
@@ -124,13 +124,13 @@ describe("Global Report FAB + useReportRows flow", () => {
     renderHarness([CTX_A, CTX_B]);
     fireEvent.click(
       screen.getByRole("button", {
-        name: /report an issue with a data point/i,
+        name: /submit feedback on a data point/i,
       }),
     );
     fireEvent.click(screen.getByTestId("row-1"));
 
     expect(
-      screen.getByRole("heading", { name: /report an issue/i }),
+      screen.getByRole("heading", { name: /submit feedback/i }),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByText(/what gets sent with this report/i));
     expect(screen.getByText("ATT-9")).toBeInTheDocument();
@@ -147,7 +147,7 @@ describe("Global Report FAB + useReportRows flow", () => {
     renderHarness([CTX_A]);
     fireEvent.click(
       screen.getByRole("button", {
-        name: /report an issue with a data point/i,
+        name: /submit feedback on a data point/i,
       }),
     );
     fireEvent.click(screen.getByTestId("row-0"));
@@ -185,7 +185,7 @@ describe("Global Report FAB + useReportRows flow", () => {
     renderHarness([CTX_A]);
     fireEvent.click(
       screen.getByRole("button", {
-        name: /report an issue with a data point/i,
+        name: /submit feedback on a data point/i,
       }),
     );
     fireEvent.click(screen.getByTestId("row-0"));
@@ -216,7 +216,7 @@ describe("Global Report FAB + useReportRows flow", () => {
     renderHarness([CTX_A]);
     fireEvent.click(
       screen.getByRole("button", {
-        name: /report an issue with a data point/i,
+        name: /submit feedback on a data point/i,
       }),
     );
     fireEvent.click(screen.getByTestId("row-0"));
@@ -237,7 +237,7 @@ describe("Global Report FAB + useReportRows flow", () => {
     renderHarness([CTX_A]);
     fireEvent.click(
       screen.getByRole("button", {
-        name: /report an issue with a data point/i,
+        name: /submit feedback on a data point/i,
       }),
     );
     expect(screen.getByRole("status")).toBeInTheDocument();
@@ -247,7 +247,7 @@ describe("Global Report FAB + useReportRows flow", () => {
     );
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("heading", { name: /report an issue/i }),
+      screen.queryByRole("heading", { name: /submit feedback/i }),
     ).not.toBeInTheDocument();
   });
 });

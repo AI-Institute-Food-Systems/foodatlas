@@ -1,6 +1,6 @@
 // Structural guard: every table that renders data rows must be reportable.
 //
-// "Report an issue" is wired per-component, so a new table simply forgets it —
+// "Submit feedback" is wired per-component, so a new table simply forgets it —
 // which is what happened to the assay-inferred tables and the disease
 // Bioactivities table. Nothing failed; the rows just weren't reportable, and
 // only manual testing caught it.

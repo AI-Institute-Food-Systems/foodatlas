@@ -79,7 +79,7 @@ const ReportFab = () => {
           <button
             type="button"
             onClick={toggleSelectMode}
-            aria-label="Report an issue with a data point"
+            aria-label="Submit feedback on a data point"
             className={twMerge(
               "flex items-center gap-2 rounded-full pl-3 pr-4 py-2",
               "border border-light-600/60 bg-light-950/85 text-light-100",
@@ -89,7 +89,7 @@ const ReportFab = () => {
             )}
           >
             <MdOutlineFlag className="size-4" aria-hidden />
-            <span className="text-xs font-mono italic">Report an issue</span>
+            <span className="text-xs font-mono italic">Submit feedback</span>
           </button>
         )}
       </div>

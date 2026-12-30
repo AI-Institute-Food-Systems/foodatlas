@@ -22,7 +22,7 @@ const Providers = ({ children }: ProvidersProps) => {
             <ReportModeProvider>
               <Analytics />
               {children}
-              {/* Global "Report an issue" floating trigger + modal.
+              {/* Global "Submit feedback" floating trigger + modal.
                * Every table's rows opt in via useReportRows(). */}
               <ReportFab />
             </ReportModeProvider>

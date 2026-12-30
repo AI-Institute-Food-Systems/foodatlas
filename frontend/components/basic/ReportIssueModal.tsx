@@ -122,7 +122,7 @@ const ReportIssueModal = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Report an issue"
+      title="Submit feedback"
       description={
         <span className="text-sm">
           Flag something that looks off with this data point — a wrong

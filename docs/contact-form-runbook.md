@@ -1,6 +1,6 @@
 # Contact form — PTO handover (Kaichi)
 
-Covers foodatlas.ai/contact and the in-app "Report an issue" modal while Lukas is out.
+Covers foodatlas.ai/contact and the in-app "Submit feedback" modal while Lukas is out.
 
 ## How it works
 
