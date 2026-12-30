@@ -3,6 +3,12 @@
 Reads information_extraction_input.tsv, runs inference in resumable chunks,
 and writes extraction_predicted.tsv compatible with parse_predictions.tsv_to_json.
 
+The .tsv is rewritten after every chunk, so a job that died half-way leaves
+one too. A run is finished only once extraction_predicted.json exists, which
+parse_predictions writes from the .tsv after this runner has succeeded.
+
+Runs in the gemma4_infer env, which is Python 3.11: keep it 3.11-compatible.
+
 Requires the gemma4_infer conda env (see setup_env.sh):
     /mnt/share/kaichixie/miniconda3/envs/gemma4_infer/bin/python
 
@@ -26,6 +32,8 @@ from pathlib import Path
 
 import pandas as pd
 from tqdm import tqdm
+
+from ...atomic_write import write_tsv_atomically
 
 log = logging.getLogger(__name__)
 
@@ -93,7 +101,9 @@ def _process_chunks(
 ) -> None:
     """Run inference chunk by chunk, skipping chunks that already exist on disk.
 
-    After each chunk, re-writes extraction_predicted.tsv so it is always current.
+    Chunk files appear atomically, so an existing one is always complete.
+    After each chunk, re-writes extraction_predicted.tsv so it is always current
+    — which is why the .tsv is not a completion marker.
     """
     from vllm import SamplingParams  # noqa: PLC0415 — see _init_engine
 
@@ -113,7 +123,7 @@ def _process_chunks(
 
         out_chunk = chunk.copy()
         out_chunk["response"] = responses
-        out_chunk.to_csv(chunk_path, sep="\t", index=False)
+        write_tsv_atomically(out_chunk, chunk_path)
         log.info(
             "Saved chunk %d-%d (%d rows) -> %s",
             start,
@@ -148,9 +158,9 @@ def _aggregate(out_dir: Path) -> Path:
 
 
 def _write_empty_output(df: pd.DataFrame, out_dir: Path) -> Path:
-    """A week with nothing to extract still gets extraction_predicted.tsv: the
-    pending ledger treats that file as the run's completion marker, and
-    aggregate.py reads it as an (empty) reference. No model is loaded."""
+    """A week with nothing to extract still gets extraction_predicted.tsv, so
+    parse_predictions can turn it into the (empty) extraction_predicted.json
+    that marks the run finished. No model is loaded."""
     empty = df.assign(response=pd.Series(dtype=str))
     if "answer" in empty.columns and "prob" not in empty.columns:
         empty = empty.rename(columns={"answer": "prob"})

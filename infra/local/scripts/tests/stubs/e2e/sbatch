@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# End-to-end stub `sbatch`: records the call, then runs the batch script to
+# completion right away, as if SLURM had started it on 4 free GPUs, with its
+# --output/--error redirections. Prints the job ID like `sbatch --parsable`.
+set -uo pipefail
+echo "sbatch $*" >> "$CALLS"
+script="${*: -1}"
+job_id=7001
+out="$(sed -n 's/^#SBATCH --output=//p' "$script" | head -n 1)"
+err="$(sed -n 's/^#SBATCH --error=//p' "$script" | head -n 1)"
+out="${out//%j/$job_id}"
+err="${err//%j/$job_id}"
+CUDA_VISIBLE_DEVICES=0,1,2,3 SLURM_JOB_ID="$job_id" bash "$script" \
+    >"${out:-/dev/null}" 2>"${err:-/dev/null}" </dev/null
+echo "batch job $job_id exited $?" >> "$CALLS"
+echo "$job_id"

@@ -49,7 +49,7 @@ class _Runs:
     def finished(
         self, run: str, retrieval_at: tuple[int, int, int, int] | None
     ) -> None:
-        _stamp(self.extraction / run / "extraction_predicted.tsv", 2026, 1, 1)
+        _stamp(self.extraction / run / "extraction_predicted.json", 2026, 1, 1)
         if retrieval_at:
             _stamp(self.retrieval / run / "sentence_filtering_input.tsv", *retrieval_at)
 

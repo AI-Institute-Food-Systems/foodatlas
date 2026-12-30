@@ -14,8 +14,11 @@ recovered article is handed to a later run together with its own queries.
   ``not_in_oa`` advances the schedule; a transient error leaves the row due
   again next run.
 * ``handed_to == <run>`` — in the cache and present in that run's results
-  file. Dropped once that run has an ``extraction_predicted.tsv``; appended to
-  the next run's results file if it never got one.
+  file. Dropped once that run has an ``extraction_predicted.json``; appended to
+  the next run's results file if it never got one. The ``.json`` is written
+  only after the whole extraction succeeded, while the Gemma runner rewrites
+  ``extraction_predicted.tsv`` after every chunk — a job that died half-way
+  leaves a ``.tsv`` too, and trusting it would drop the unextracted articles.
 
 The file is a cache, not a source of truth: ``pending_rebuild.rebuild`` derives
 it from the run directories and the BioC cache.
@@ -36,6 +39,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 LEDGER_NAME = "pending.tsv"
+EXTRACTION_DONE_MARKER = "extraction_predicted.json"
 TTL_DAYS = 365
 RESULT_COLUMNS = ("pmid", "pmcid", "queries")
 _DATE_FMT = "%Y_%m_%d"
@@ -116,7 +120,7 @@ def append_result_rows(path: Path, rows: Iterable[ResultRow]) -> int:
 
 
 def _extraction_done(extraction_base: Path, run: str) -> bool:
-    return (extraction_base / run / "extraction_predicted.tsv").is_file()
+    return (extraction_base / run / EXTRACTION_DONE_MARKER).is_file()
 
 
 class PendingLedger:

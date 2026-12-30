@@ -1,0 +1,8 @@
+# Runtime files of run_weekly.sh (docs/weekly-pipeline-states.md)
+.weekly-state
+.weekly-state.tmp.*
+.weekly-state.attempt
+.pipeline-weekly.lock
+
+# The root .gitignore's Python-template `lib/` would hide the driver libraries.
+!lib/

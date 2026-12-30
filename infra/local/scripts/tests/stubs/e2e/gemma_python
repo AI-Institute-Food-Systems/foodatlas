@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# End-to-end stand-in for $GEMMA_ENV/bin/python: answers the site-packages
+# query and fakes the Gemma runner by writing extraction_predicted.tsv.
+echo "gemma-python $*" >> "$CALLS"
+if [[ "${1:-}" == -c ]]; then
+    echo "${GEMMA_ENV:-/nonexistent}/lib/python3.11/site-packages"
+    exit 0
+fi
+if [[ "${1:-} ${2:-}" != "-m src.pipeline.extraction.gemma.runner" ]]; then
+    echo "gemma-python stub: unexpected call: $*" >&2
+    exit 97
+fi
+output_dir=""
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --output_dir) output_dir="$2"; shift 2 ;;
+        --output_dir=*) output_dir="${1#--output_dir=}"; shift ;;
+        *) shift ;;
+    esac
+done
+[[ -n "$output_dir" ]] || { echo "gemma-python stub: no --output_dir" >&2; exit 2; }
+mkdir -p "$output_dir"
+printf 'pmcid\tsentence\tresponse\nPMC1\ts1\t[]\n' > "$output_dir/extraction_predicted.tsv"

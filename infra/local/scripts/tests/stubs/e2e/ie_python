@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# End-to-end stand-in for $IE_PYTHON: fakes parse_predictions, which writes
+# its output at input_path.replace(".tsv", ".json") — every ".tsv" in the
+# path — the runner's empty-input path, and `-c <code> FILE` row counting
+# (prints FILE's data rows: header excluded, blank lines ignored).
+echo "ie-python $*" >> "$CALLS"
+args=("$@")
+if [[ "${1:-}" == -I ]]; then args=("${@:2}"); fi
+if [[ "${args[0]:-}" == -c ]]; then
+    tail -n +2 "${args[-1]}" | grep -c . || true
+    exit 0
+fi
+module="${args[0]:-} ${args[1]:-}"
+input_path="" output_dir=""
+set -- "${args[@]}"
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --input_path) input_path="$2"; shift 2 ;;
+        --input_path=*) input_path="${1#--input_path=}"; shift ;;
+        --output_dir) output_dir="$2"; shift 2 ;;
+        --output_dir=*) output_dir="${1#--output_dir=}"; shift ;;
+        *) shift ;;
+    esac
+done
+case "$module" in
+    "-m src.pipeline.extraction.parse_predictions")
+        [[ -f "$input_path" ]] || { echo "ie-python stub: no $input_path" >&2; exit 1; }
+        echo '[]' > "${input_path//.tsv/.json}" ;;
+    "-m src.pipeline.extraction.gemma.runner")
+        mkdir -p "$output_dir"
+        printf 'pmcid\tsentence\tresponse\n' > "$output_dir/extraction_predicted.tsv" ;;
+    *)
+        echo "ie-python stub: unexpected call" >&2
+        exit 97 ;;
+esac

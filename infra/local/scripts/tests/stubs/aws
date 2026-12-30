@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Stub `aws` for the driver tests: records the call in $CALLS and answers only
+# what the driver itself asks; any other call fails loudly.
+#   $FAKE_S3/outputs/LATEST   the fake KGC bucket's outputs/LATEST
+#   $FAKE_S3/LATEST.fail      present → reading LATEST fails
+#   $FAKE_S3/sts.fail         present → credentials check fails
+set -euo pipefail
+
+echo "aws $*" >> "$CALLS"
+case "$1 $2" in
+    "sts get-caller-identity")
+        [[ ! -e "$FAKE_S3/sts.fail" ]] ;;
+    "cloudformation describe-stacks")
+        echo "fake-kgc-bucket" ;;
+    "s3 cp")
+        if [[ "$3 $4" != "s3://fake-kgc-bucket/outputs/LATEST -" || -e "$FAKE_S3/LATEST.fail" ]]; then
+            echo "stub aws: cannot read $3" >&2
+            exit 1
+        fi
+        cat "$FAKE_S3/outputs/LATEST" ;;
+    *)
+        echo "stub aws: unexpected call: $*" >&2
+        exit 97 ;;
+esac

@@ -41,10 +41,12 @@ class TestLoadSystemInstructions:
 
 
 class TestEmptyInput:
-    def test_writes_empty_marker_without_loading_a_model(self, tmp_path: Path) -> None:
+    def test_writes_empty_predictions_without_loading_a_model(
+        self, tmp_path: Path
+    ) -> None:
         """A week with nothing to extract must end cleanly, not crash — and must
-        still leave extraction_predicted.tsv, which the pending ledger reads as
-        the run's completion marker."""
+        still leave extraction_predicted.tsv, which parse_predictions turns into
+        the extraction_predicted.json that marks the run finished."""
         prompt = tmp_path / "prompt.txt"
         prompt.write_text("Be precise.")
         empty_input = tmp_path / "information_extraction_input.tsv"

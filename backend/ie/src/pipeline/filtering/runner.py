@@ -8,6 +8,7 @@ from pathlib import Path
 import pandas as pd
 from tqdm import tqdm
 
+from ..atomic_write import write_tsv_atomically
 from .biobert.model import BioBERTRunner
 
 logging.basicConfig(
@@ -58,7 +59,7 @@ def run_biobert_filter(
                 continue
             chunk = df.iloc[start : start + chunk_size].copy()
             chunk["answer"] = runner.infer(chunk[sentence_col].tolist())
-            chunk.to_csv(chunk_path, sep="\t", index=False)
+            write_tsv_atomically(chunk, chunk_path)
             end = min(start + chunk_size - 1, len(df) - 1)
             log.info(
                 "Saved rows %d-%d (%d rows) -> %s",

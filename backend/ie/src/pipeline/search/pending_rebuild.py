@@ -2,7 +2,7 @@
 
 The ledger is a cache, not a source of truth. Every weekly run leaves behind
 ``query_uid_results.tsv`` (what it wanted) and, once it finished,
-``extraction_predicted.tsv``; together with the BioC cache those reconstruct
+``extraction_predicted.json``; together with the BioC cache those reconstruct
 which articles are still owed. This is also the one-time backfill for the
 weeks before the ledger existed: ``main.py pending --rebuild``.
 """

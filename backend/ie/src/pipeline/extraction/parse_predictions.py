@@ -13,6 +13,8 @@ from typing import Any
 
 import pandas as pd
 
+from ..atomic_write import write_text_atomically
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
@@ -134,10 +136,11 @@ def tsv_to_json(input_path: str) -> None:
         }
         output[str(i)] = entry
 
+    # Atomic: this .json is the only proof the run finished, so a kill must
+    # never leave a truncated one behind.
     output_path = input_path.replace(".tsv", ".json")
-    Path(output_path).write_text(
-        json.dumps(output, indent=4, ensure_ascii=False),
-        encoding="utf-8",
+    write_text_atomically(
+        json.dumps(output, indent=4, ensure_ascii=False), Path(output_path)
     )
     log.info("Saved %d entries to %s", len(output), output_path)
 

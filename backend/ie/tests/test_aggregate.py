@@ -136,6 +136,8 @@ def test_aggregate_with_reference_dedup(tmp_path):
         }
     )
     ref_df.to_csv(ref_date_dir / "extraction_predicted.tsv", sep="\t", index=False)
+    # The .json marks the run finished; its PMCIDs are read from the .tsv.
+    (ref_date_dir / "extraction_predicted.json").write_text("{}")
 
     agg_path = tmp_path / "agg.tsv"
     ie_path = tmp_path / "ie.tsv"
