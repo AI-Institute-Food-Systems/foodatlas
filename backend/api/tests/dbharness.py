@@ -123,6 +123,7 @@ CREATE TABLE base_trust_signals (
     attestation_id TEXT,
     signal_kind    TEXT,
     score          NUMERIC,
+    reason         TEXT NOT NULL DEFAULT '',
     created_at     TIMESTAMP DEFAULT NOW()
 )
 """

@@ -8,7 +8,6 @@ import useSearchAutocompleteOptions from "@/hooks/useSearchAutocompleteOptions";
 import Card from "@/components/basic/Card";
 import Skeleton from "@/components/basic/Skeleton";
 import Pagination from "@/components/basic/Pagination";
-import { usePaginations } from "@/context/paginationsContext";
 import { SearchContext } from "@/context/searchContext";
 import { Suggestion } from "@/types";
 
@@ -19,6 +18,7 @@ interface SearchParams {
 
 const ResultsPage = ({ searchParams }: { searchParams: SearchParams }) => {
   const {
+    tableId,
     suggestions,
     currentPage,
     totalRows,
@@ -29,7 +29,6 @@ const ResultsPage = ({ searchParams }: { searchParams: SearchParams }) => {
   } = useSearchAutocompleteOptions();
   const { setOffsetTop, setIsVisible, setSearchTerm } =
     useContext(SearchContext);
-  const { setTablePaginations, getTablePaginations } = usePaginations();
   // Hand-typed /results has no term; treat it as an empty query rather
   // than passing undefined down to the hook (which used to throw).
   const term = searchParams.term ?? "";
@@ -121,7 +120,7 @@ const ResultsPage = ({ searchParams }: { searchParams: SearchParams }) => {
           </div>
           <div className="max-w-3xl mx-auto mt-10">
             <Pagination
-              tableId={"results-page"}
+              tableId={tableId}
               numberOfPages={totalPages}
               isLoading={isLoading}
             />
