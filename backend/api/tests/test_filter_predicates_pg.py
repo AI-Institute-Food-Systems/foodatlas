@@ -917,6 +917,30 @@ class TestTrustFilterCountsAgree:
         assert "dirty" not in {r["name"] for r in default["data"]}
         assert "dirty" in {r["name"] for r in show_all["data"]}
 
+    async def test_show_all_carries_the_latest_score_and_reason(
+        self, pg_session: AsyncSession
+    ) -> None:
+        await self._load_with_trust(pg_session)
+        await pg_session.execute(
+            text(
+                "INSERT INTO base_trust_signals"
+                " (attestation_id, signal_kind, score, reason, created_at)"
+                " SELECT attestation_id, signal_kind, 0.2, 're-judged',"
+                " created_at + interval '1 day'"
+                " FROM base_trust_signals WHERE score < 0.3"
+            )
+        )
+        await pg_session.commit()
+        show_all = await get_composition(
+            pg_session, "pepper", rows_per_page=100, trust="show_all"
+        )
+        dirty = next(r for r in show_all["data"] if r["name"] == "dirty")
+        (evidence,) = dirty["foodatlas_evidences"]
+        (extraction,) = evidence["extraction"]
+        assert extraction["trust_low"] is True
+        assert extraction["trust_score"] == pytest.approx(0.2)
+        assert extraction["trust_reason"] == "re-judged"
+
     async def test_low_trust_count_matches_the_rows_the_toggle_reveals(
         self, pg_session: AsyncSession
     ) -> None:
