@@ -44,11 +44,16 @@ def _ext_with_conc(att_id: str, value: float) -> dict:
     return _ext(att_id, converted_concentration={"value": value, "unit": "mg/100g"})
 
 
-def _mock_session_with_scores(scores: dict[str, float]) -> AsyncMock:
+def _mock_session_with_scores(
+    scores: dict[str, float], reasons: dict[str, str] | None = None
+) -> AsyncMock:
     session = AsyncMock()
     result = MagicMock()
-    rows = [MagicMock(attestation_id=aid, score=s) for aid, s in scores.items()]
-    result.__iter__.return_value = iter(rows)
+    rows = [
+        MagicMock(attestation_id=aid, score=s, reason=(reasons or {}).get(aid, ""))
+        for aid, s in scores.items()
+    ]
+    result.__iter__.side_effect = lambda: iter(rows)
     session.execute.return_value = result
     return session
 
@@ -72,6 +77,37 @@ class TestShowAllMode:
         }
         # show_all keeps every extraction; just annotates.
         assert len(kept) == 3
+
+    @pytest.mark.asyncio
+    async def test_reports_score_for_all_and_reason_for_low(self):
+        rows = [
+            _row(
+                foodatlas=[_ev([_ext("at_low"), _ext("at_high"), _ext("at_unscored")])]
+            )
+        ]
+        session = _mock_session_with_scores(
+            {"at_low": 0.1, "at_high": 0.9},
+            {"at_low": "exceeds the food's mass", "at_high": "typical value"},
+        )
+        out = await apply_trust_filter(session, rows, mode="show_all", threshold=0.3)
+        low, high, unscored = out[0]["foodatlas_evidences"][0]["extraction"]
+        assert (low["trust_score"], low["trust_reason"]) == (
+            0.1,
+            "exceeds the food's mass",
+        )
+        assert high["trust_score"] == 0.9
+        assert unscored["trust_score"] is None
+        # Reasons are looked up for the low-trust attestations only.
+        assert session.execute.await_args.args[1] == {"ids": ["at_low"]}
+
+    @pytest.mark.asyncio
+    async def test_no_reason_lookup_when_nothing_is_low(self):
+        rows = [_row(foodatlas=[_ev([_ext("at_high")])])]
+        session = _mock_session_with_scores({"at_high": 0.9})
+        out = await apply_trust_filter(session, rows, mode="show_all", threshold=0.3)
+        assert session.execute.await_count == 1
+        ext = out[0]["foodatlas_evidences"][0]["extraction"][0]
+        assert "trust_reason" not in ext
 
     @pytest.mark.asyncio
     async def test_no_db_call_when_no_attestations(self):

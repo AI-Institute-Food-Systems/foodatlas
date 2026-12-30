@@ -21,7 +21,6 @@ import {
   MdKeyboardDoubleArrowLeft,
   MdKeyboardDoubleArrowRight,
   MdOpenInNew,
-  MdWarningAmber,
 } from "react-icons/md";
 import { twMerge } from "tailwind-merge";
 
@@ -29,6 +28,7 @@ import { Tooltip } from "@/components/basic/Tooltip";
 
 import Button from "@/components/basic/Button";
 import { AmbiguityIcon } from "@/components/basic/Ambiguity";
+import { TrustIcon } from "@/components/basic/TrustBadge";
 import {
   RowExpandChip,
   RowExpandPanel,
@@ -259,7 +259,7 @@ const EvidenceTable = ({ evidences }: Props) => {
                   <AmbiguityIcon
                     chemicalCandidates={r.extraction.chemical_candidates}
                   />
-                  {r.extraction.trust_low && <TrustWarning />}
+                  <TrustIcon extraction={r.extraction} />
                 </div>
                 <RowActions
                   row={r}
@@ -399,7 +399,7 @@ const ChemicalCell = ({ extraction }: { extraction: FoodEvidenceExtraction }) =>
     <span className="inline-flex items-center gap-1 align-middle capitalize break-words text-light-100">
       {name}
       <AmbiguityIcon chemicalCandidates={extraction.chemical_candidates} />
-      {extraction.trust_low && <TrustWarning />}
+      <TrustIcon extraction={extraction} />
     </span>
   );
 };
@@ -451,16 +451,6 @@ const MethodChip = ({ method }: { method: string | null | undefined }) => {
     </span>
   );
 };
-
-const TrustWarning = () => (
-  <Tooltip content="Low-trust extraction">
-    <MdWarningAmber
-      className="size-3.5 text-rose-400 shrink-0"
-      role="img"
-      aria-label="Low-trust extraction"
-    />
-  </Tooltip>
-);
 
 const RowActions = ({
   row,

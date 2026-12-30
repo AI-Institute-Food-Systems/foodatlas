@@ -15,7 +15,10 @@ Modes:
   (``True`` when the extraction has a score and that score is below the
   threshold; ``False`` otherwise — including for unscored attestations like
   FDC which we treat as trusted). The frontend uses ``trust_low`` to render
-  a warning badge on rows with at least one low-trust extraction.
+  a warning badge on rows with at least one low-trust extraction. Each
+  extraction also gets ``trust_score`` (``None`` when unscored), and the
+  low-trust ones ``trust_reason``, the judge's explanation, so the UI can
+  say why a data point is flagged.
 - ``low_only`` — keep only extractions whose score is below the threshold;
   drop rows that end up with no evidences. Used when the user clicks the
   warning badge to filter to suspicious data points (mirrors the
@@ -69,7 +72,9 @@ async def apply_trust_filter(
         if not att_ids:
             return rows
         scores = await _fetch_trust_scores(session, att_ids)
-        return _annotate_rows(rows, scores=scores, threshold=threshold)
+        low_ids = [aid for aid, score in scores.items() if score <= threshold]
+        reasons = await _fetch_trust_reasons(session, low_ids) if low_ids else {}
+        return _annotate_rows(rows, scores=scores, reasons=reasons, threshold=threshold)
 
     if not att_ids:
         # Nothing to score; default mode keeps everything (treats as
@@ -85,9 +90,10 @@ def _annotate_rows(
     rows: list[dict],
     *,
     scores: dict[str, float],
+    reasons: dict[str, str],
     threshold: float,
 ) -> list[dict]:
-    """Add ``trust_low`` to every extraction without dropping anything."""
+    """Add the trust fields to every extraction without dropping anything."""
     out: list[dict] = []
     for row in rows:
         new_row = dict(row)
@@ -99,7 +105,7 @@ def _annotate_rows(
                 {
                     **ev,
                     "extraction": [
-                        {**ext, "trust_low": _is_low(ext, scores, threshold)}
+                        {**ext, **_trust_fields(ext, scores, reasons, threshold)}
                         for ext in (ev.get("extraction") or [])
                     ],
                 }
@@ -107,6 +113,19 @@ def _annotate_rows(
             ]
         out.append(new_row)
     return out
+
+
+def _trust_fields(
+    ext: dict, scores: dict[str, float], reasons: dict[str, str], threshold: float
+) -> dict:
+    aid = ext.get("attestation_id", "")
+    fields: dict = {
+        "trust_low": _is_low(ext, scores, threshold),
+        "trust_score": scores.get(aid),
+    }
+    if reasons.get(aid):
+        fields["trust_reason"] = reasons[aid]
+    return fields
 
 
 def _is_low(ext: dict, scores: dict[str, float], threshold: float) -> bool:
@@ -170,6 +189,28 @@ async def _fetch_trust_scores(
         {"ids": att_ids},
     )
     return {row.attestation_id: float(row.score) for row in result}
+
+
+async def _fetch_trust_reasons(
+    session: AsyncSession, att_ids: list[str]
+) -> dict[str, str]:
+    """The reason given with each attestation's latest valid score.
+
+    Separate from :func:`_fetch_trust_scores` because the text is only shown
+    for low-trust extractions, a small share of the ids scored.
+    """
+    result = await session.execute(
+        text("""
+            SELECT DISTINCT ON (attestation_id) attestation_id, reason
+            FROM base_trust_signals
+            WHERE attestation_id = ANY(:ids)
+              AND signal_kind = 'llm_plausibility'
+              AND score >= 0
+            ORDER BY attestation_id, created_at DESC
+        """),
+        {"ids": att_ids},
+    )
+    return {row.attestation_id: row.reason for row in result}
 
 
 def _filter_rows(
